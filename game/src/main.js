@@ -220,7 +220,7 @@ function stageShot(name) {
     skiffState.x = 66; skiffState.z = 182; skiffState.heading = -2.55;
     rig.pin(new T.Vector3(84, 8, 232), new T.Vector3(-16, 42, -80));
     hud.discovery({ name: 'Outpost Plaza', coord: 'TRESTLE BRIDGE · BRINE BASIN' });
-    hud.toast('HELIOS FLATS — SIX SOLAR RELAYS · 3/6 ALIGNED', 30);
+    hud.toast('OUTPOST PLAZA · 3/6 ALIGNED', 30);
   } else if (name === 'drive') {
     // Boost beside the trestle bridge toward the Freighter Salvage Yard.
     activate(['arch', 'brine', 'pillars']);

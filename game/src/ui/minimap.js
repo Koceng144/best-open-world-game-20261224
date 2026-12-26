@@ -149,11 +149,13 @@ export function drawChart(ctx, w, h, player, opts = {}) {
     }
     if (big) {
       ctx.save();
-      ctx.translate((ax + bx) / 2 - nx * 20, (ay + by) / 2 - ny * 20);
+      // Label sits toward the Outpost end of the bridge (t=0.7 from the
+      // spire end) so it clears the HELIOS GLASS SPIRE label entirely.
+      ctx.translate(bx + (ax - bx) * 0.62 + nx * 58, by + (ay - by) * 0.62 + ny * 58);
       let ang = Math.atan2(dy, dx);
       if (ang > Math.PI / 2 || ang < -Math.PI / 2) ang += Math.PI;
       ctx.rotate(ang);
-      ctx.font = '900 15px "Trebuchet MS", sans-serif';
+      ctx.font = '900 14px "Trebuchet MS", sans-serif';
       ctx.textAlign = 'center';
       ctx.strokeStyle = 'rgba(253,246,224,0.96)';
       ctx.lineWidth = 6; ctx.lineJoin = 'round';
@@ -184,9 +186,10 @@ export function drawChart(ctx, w, h, player, opts = {}) {
       ctx.textAlign = 'center';
       ctx.strokeStyle = 'rgba(253,246,224,0.96)';
       ctx.lineWidth = 6; ctx.lineJoin = 'round';
-      ctx.strokeText('OUTPOST PLAZA', ox, oy + r + 20);
+      // Offset left/down so the label clears the red player arrow.
+      ctx.strokeText('OUTPOST PLAZA', ox - 44, oy + r + 26);
       ctx.fillStyle = '#92400e';
-      ctx.fillText('OUTPOST PLAZA', ox, oy + r + 20);
+      ctx.fillText('OUTPOST PLAZA', ox - 44, oy + r + 26);
     }
   }
 
