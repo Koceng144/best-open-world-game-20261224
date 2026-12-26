@@ -26,6 +26,20 @@ body { font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif; color: #213
 #relay-pips span { width: 26px; height: 9px; border: 1.5px solid #facc15; background: transparent; transform: skewX(-18deg); }
 #relay-pips span.on { background: linear-gradient(90deg, #f59e0b, #fde047); box-shadow: 0 0 9px #facc15; }
 #objective-next { font-size: 13.5px; font-weight: 700; letter-spacing: 0.4px; color: #bae6fd; }
+#crystal-line { margin-top: 6px; font-size: 13.5px; font-weight: 900; letter-spacing: 1.6px; color: #5eead4; }
+#crystal-count { color: #fde047; }
+
+#quest-card {
+  position: absolute; top: 212px; left: 16px; padding: 9px 13px; max-width: 292px;
+  background: rgba(255, 252, 240, 0.9); border: 2px solid #0f766e; border-radius: 4px;
+  box-shadow: 5px 5px 0 rgba(33, 48, 58, 0.55); color: #17303e;
+}
+#quest-label { font-size: 12.5px; font-weight: 900; letter-spacing: 2.4px; color: #0f766e; margin-bottom: 5px; }
+.quest-row { font-size: 13px; font-weight: 700; line-height: 1.45; white-space: nowrap; }
+.quest-row .q-name { font-weight: 900; color: #b45309; letter-spacing: 0.6px; }
+.quest-row .q-prog { font-weight: 900; color: #0f766e; }
+.quest-row.done { opacity: 0.55; }
+.quest-row.done .q-prog { color: #b45309; }
 
 #minimap-card {
   position: absolute; top: 14px; right: 16px; padding: 7px 7px 5px;

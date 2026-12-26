@@ -3,12 +3,13 @@
 // log, HUD, charts and procedural audio. Screenshot poses (?shot=cover |
 // drive | relay | map) stage real gameplay states for the dossier renders.
 
-import { LANDMARKS, WORLD, activateRelay, relayCount, state } from './gameplay/worldState.js';
+import { LANDMARKS, POOLS, WORLD, activateRelay, relayCount, state } from './gameplay/worldState.js';
 import { buildRoutes } from './gameplay/routes.js';
 import { discoverPing, finaleChord, relayChime, startAudio, updateAudio } from './gameplay/audio.js';
 import { buildSky } from './world/sky.js';
 import { buildTerrain, heightAt, surfaceAt } from './world/terrain.js';
 import { buildDistricts } from './world/districts.js';
+import { buildLife } from './world/life.js';
 import { buildLandmarks, buildSpire } from './world/landmarks.js';
 import { buildProps } from './world/props.js';
 import { animateCharacter, buildCharacter } from './player/character.js';
@@ -43,6 +44,8 @@ const districts = buildDistricts();
 scene.add(districts.group);
 const props = buildProps();
 scene.add(props.group);
+const life = buildLife();
+scene.add(life.group);
 
 const explorer = buildCharacter();
 const skiff = buildSkiff();
@@ -193,6 +196,12 @@ function stepSkiff(dt) {
 }
 
 function checkDiscovery() {
+  POOLS.forEach((pool, i) => {
+    if (state.poolsCharted.has(i)) return;
+    if (Math.hypot(player.x - pool.x, player.z - pool.z) < pool.rx + 26) {
+      state.poolsCharted.add(i);
+    }
+  });
   LANDMARKS.forEach((lm) => {
     if (state.discovered.has(lm.id)) return;
     if (Math.hypot(player.x - lm.x, player.z - lm.z) < 78) {
@@ -216,40 +225,49 @@ function stageShot(name) {
     // turbines, brine + trestle bridge mid, spire megastructure with
     // three thick gold beams, layered mountains behind.
     activate(['arch', 'wreck', 'brine']);
-    player.x = 58; player.z = 200; player.heading = -2.85;
-    skiffState.x = 66; skiffState.z = 182; skiffState.heading = -2.55;
-    rig.pin(new T.Vector3(84, 8, 232), new T.Vector3(-16, 42, -80));
+    life.presetCrystals(7);
+    state.poolsCharted.add(0); state.poolsCharted.add(4);
+    // Hero three-quarter to camera, skiff side-profile beside him, both
+    // whole and clear of bench/rail; MIRA/TOMAS/INES read in midground.
+    player.x = 64; player.z = 204; player.heading = 2.25;
+    skiffState.x = 75; skiffState.z = 197; skiffState.heading = 0.9;
+    rig.pin(new T.Vector3(84, 5.5, 224), new T.Vector3(-8, 38, -50));
     hud.discovery({ name: 'Outpost Plaza', coord: 'TRESTLE BRIDGE · BRINE BASIN' });
     hud.toast('OUTPOST PLAZA · 3/6 ALIGNED', 30);
   } else if (name === 'drive') {
     // Boost beside the trestle bridge toward the Freighter Salvage Yard.
     activate(['arch', 'brine', 'pillars']);
+    life.presetCrystals(11);
+    state.poolsCharted.add(0); state.poolsCharted.add(2); state.poolsCharted.add(4);
     state.mode = 'skiff';
     skiffState.x = 188; skiffState.z = -72; skiffState.heading = 2.28; skiffState.speed = 33;
     player.x = skiffState.x; player.z = skiffState.z; player.heading = skiffState.heading;
     state.speedKmh = 119;
-    for (let i = 0; i < 34; i++) {
+    for (let i = 0; i < 18; i++) {
       wake.emit(skiffState.x - Math.sin(skiffState.heading) * (7 + i * 1.35) + Math.sin(i * 7.3) * 2.2,
         0.6 + (i % 5) * 0.35, skiffState.z - Math.cos(skiffState.heading) * (7 + i * 1.35) + Math.cos(i * 5.1) * 2.2, 4.2);
     }
-    rig.pin(new T.Vector3(156, 6.5, -30), new T.Vector3(252, 20, -142));
+    rig.pin(new T.Vector3(166, 5.5, -42), new T.Vector3(246, 18, -136));
     hud.toast('SALT-SKIFF BOOST — 119 KM/H TO THE SALVAGE YARD', 30);
     hud.discovery(LANDMARKS[1]);
   } else if (name === 'relay') {
     // Canyon Arch Waystation platform beside the just-aligned dish,
     // beam firing across the flats to the spire.
     activate(['arch', 'wreck', 'brine']);
+    life.presetCrystals(9);
+    state.poolsCharted.add(3); state.poolsCharted.add(7);
     const lm = LANDMARKS[0];
-    player.x = lm.x + 11; player.z = lm.z + 15; player.heading = -2.2;
-    skiffState.x = lm.x + 36; skiffState.z = lm.z + 30; skiffState.heading = -2.4;
-    rig.pin(new T.Vector3(lm.x + 54, 14, lm.z + 60), new T.Vector3(lm.x - 26, 30, lm.z - 38));
+    player.x = lm.x + 15; player.z = lm.z + 19; player.heading = -2.2;
+    skiffState.x = lm.x + 30; skiffState.z = lm.z + 26; skiffState.heading = -2.4;
+    rig.pin(new T.Vector3(lm.x + 38, 10, lm.z + 44), new T.Vector3(lm.x - 20, 26, lm.z - 30));
     hud.toast('CANYON ARCH ALIGNED · 3/6', 30);
     hud.discovery(lm);
   } else if (name === 'map') {
     activate(['arch', 'wreck', 'brine']);
-    player.x = 58; player.z = 200; player.heading = -2.85;
-    skiffState.x = 66; skiffState.z = 182; skiffState.heading = -2.55;
-    rig.pin(new T.Vector3(84, 8, 232), new T.Vector3(-16, 42, -80));
+    life.presetCrystals(7);
+    player.x = 64; player.z = 204; player.heading = 2.25;
+    skiffState.x = 75; skiffState.z = 197; skiffState.heading = 0.9;
+    rig.pin(new T.Vector3(84, 5.5, 224), new T.Vector3(-8, 38, -50));
     worldMap.toggle(true);
   }
   if (name) {
@@ -322,6 +340,9 @@ function animate() {
 
   // Wind-blown dust and clouds.
   districts.update(elapsed, dt);
+  life.update(elapsed, dt, rig.locked ? null : player, (n) => {
+    hud.toast(`SALT CRYSTAL ◆ ${n}/24`, 1.8);
+  });
   terrain.userData.waters.forEach((m) => { m.uniforms.uTime.value = elapsed; });
   props.dust.rotation.y = elapsed * 0.004;
   props.dust.position.x = Math.sin(elapsed * 0.05) * 9;

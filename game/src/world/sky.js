@@ -130,16 +130,19 @@ export function buildSky(scene) {
     const tier = i % 3;
     const n = 4 + Math.floor(rnd() * 5);
     for (let j = 0; j < n; j++) {
-      const s = 15 + rnd() * 32;
+      const s = 15 + rnd() * 30;
       const p = new T.Mesh(puff, topMats[tier]);
-      p.scale.set(s * 1.5, s * 0.62, s);
-      p.position.set(j * 23 - n * 11.5 + rnd() * 12, 4 + rnd() * 7, rnd() * 18 - 9);
+      // Wide, flat banks: long horizontal spread, shallow verticals, so a
+      // cluster never stacks into a mushroom cap on a stem.
+      p.scale.set(s * 2.1, s * 0.42, s * 1.05);
+      p.position.set(j * 34 - n * 17 + rnd() * 14, 2 + rnd() * 4, rnd() * 20 - 10);
       cloud.add(p);
-      // Warm underside shelf, wider and flatter, tucked under the tops.
+      // Warm underside shelf, same footprint as the top, tucked just
+      // beneath it — a lit rim, never a dangling stem.
       if (j % 2 === 0) {
         const u = new T.Mesh(puff, underMats[tier]);
-        u.scale.set(s * 1.65, s * 0.34, s * 1.08);
-        u.position.set(p.position.x + 4, -3.5 - rnd() * 3, p.position.z);
+        u.scale.set(s * 2.0, s * 0.3, s * 1.0);
+        u.position.set(p.position.x + 3, p.position.y - s * 0.34, p.position.z);
         cloud.add(u);
       }
     }

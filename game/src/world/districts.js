@@ -184,32 +184,6 @@ function flagPole(x, z, h, parent, color = 0xe8730c) {
   return g;
 }
 
-// ---- NPC surveyor: simple primitive figure with swingable limbs ----------
-function surveyor(shirt, pants, hat) {
-  const g = new T.Group();
-  const skin = std(0xd9a066, 0.8);
-  const legGeo = new T.BoxGeometry(0.34, 1.5, 0.38);
-  legGeo.translate(0, -0.75, 0);
-  const legL = new T.Mesh(legGeo, std(pants, 0.95));
-  const legR = new T.Mesh(legGeo, std(pants, 0.95));
-  legL.position.set(-0.24, 1.55, 0); legR.position.set(0.24, 1.55, 0);
-  legL.castShadow = legR.castShadow = true;
-  const torso = cyl(0.46, 0.56, 1.25, std(shirt, 0.9), 0, 2.2, 0, 10);
-  const pack = box(0.72, 0.95, 0.4, MAT.teal, 0, 2.3, -0.55);
-  const armGeo = new T.BoxGeometry(0.28, 1.25, 0.3);
-  armGeo.translate(0, -0.55, 0);
-  const armL = new T.Mesh(armGeo, std(shirt, 0.9));
-  const armR = new T.Mesh(armGeo, std(shirt, 0.9));
-  armL.position.set(-0.66, 2.72, 0); armR.position.set(0.66, 2.72, 0);
-  armL.castShadow = armR.castShadow = true;
-  const head = new T.Mesh(new T.SphereGeometry(0.42, 14, 12), skin);
-  head.position.y = 3.28; head.castShadow = true;
-  const brim = cyl(0.72, 0.72, 0.09, std(hat, 0.95), 0, 3.52, 0, 16);
-  const crown = cyl(0.4, 0.44, 0.42, std(hat, 0.95), 0, 3.74, 0, 12);
-  g.add(legL, legR, torso, pack, armL, armR, head, brim, crown);
-  return { group: g, legL, legR, armL, armR };
-}
-
 // ---- Outpost Plaza ---------------------------------------------------------
 function buildOutpost(parent, anim) {
   const g = new T.Group();
@@ -249,20 +223,47 @@ function buildOutpost(parent, anim) {
   dock.add(cyl(0.3, 0.38, 0.9, MAT.steelDark, 3.2, 1.6, dockLen + 3.6, 10));
   g.add(dock);
 
-  // Canopy tents: 4 poles, pitched striped canvas, crates + barrels inside.
+  // Striped canopy canvas: orange/cream bands so tents read as fabric,
+  // not plain brown tables, even at thumbnail size.
+  const stripeTex = (() => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const g2 = c.getContext('2d');
+    for (let i = 0; i < 8; i++) {
+      g2.fillStyle = i % 2 ? '#f3e3c2' : '#e8730c';
+      g2.fillRect(i * 16, 0, 16, 128);
+    }
+    g2.fillStyle = 'rgba(0,0,0,0.12)';
+    for (let i = 0; i < 8; i++) g2.fillRect(i * 16, 0, 2, 128);
+    const tex = new T.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = T.RepeatWrapping;
+    tex.repeat.set(2.2, 1);
+    tex.colorSpace = T.SRGBColorSpace;
+    return tex;
+  })();
+  const canopyMat = new T.MeshStandardMaterial({
+    map: stripeTex, roughness: 0.92, flatShading: true, side: T.DoubleSide,
+  });
+
+  // Canopy tents: 4 poles, pitched striped canvas, side walls, pennant
+  // trim, crates + barrels inside.
   const tent = (x, z, ry, w, d) => {
     const t = new T.Group();
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
       t.add(cyl(0.13, 0.16, 3.4, MAT.woodDark, sx * w / 2, 1.7, sz * d / 2, 8));
     }
-    const roofL = box(w + 1.6, 0.16, d * 0.72, MAT.canvasOrange, 0, 4.05, -d * 0.26);
+    const roofL = box(w + 1.6, 0.16, d * 0.72, canopyMat, 0, 4.05, -d * 0.26);
     roofL.rotation.x = 0.52;
-    const roofR = box(w + 1.6, 0.16, d * 0.72, MAT.canvasCream, 0, 4.05, d * 0.26);
+    const roofR = box(w + 1.6, 0.16, d * 0.72, canopyMat, 0, 4.05, d * 0.26);
     roofR.rotation.x = -0.52;
     const ridge = cyl(0.12, 0.12, w + 1.8, MAT.woodDark, 0, 4.72, 0, 8);
     ridge.rotation.z = Math.PI / 2;
     const backWall = box(w, 2.6, 0.12, MAT.canvasCream, 0, 1.6, -d / 2);
-    t.add(roofL, roofR, ridge, backWall);
+    const sideL = box(0.12, 2.2, d * 0.8, canopyMat, -w / 2, 1.4, -d * 0.08);
+    const sideR = box(0.12, 2.2, d * 0.8, canopyMat, w / 2, 1.4, -d * 0.08);
+    // Scalloped valance along the open front edge.
+    const valance = box(w + 1.4, 0.55, 0.1, canopyMat, 0, 3.32, d * 0.52);
+    t.add(roofL, roofR, ridge, backWall, sideL, sideR, valance);
     crate(-w / 2 + 1.2, -d / 2 + 1.4, 1.5, 0.2, t);
     crate(-w / 2 + 1.3, -d / 2 + 1.3, 1.05, -0.15, t, 1.5);
     barrel(w / 2 - 1.1, -d / 2 + 1.2, MAT.teal, t);
@@ -272,9 +273,71 @@ function buildOutpost(parent, anim) {
     t.rotation.y = ry;
     g.add(t);
   };
-  tent(16, 198, 0.4, 9, 7);
+  tent(22, 212, 0.4, 9, 7);
   tent(40, 206, -0.3, 10, 7.5);
   tent(6, 180, 1.15, 8, 6.5);
+
+  // Survey station: the outpost's one permanent building — sandstone
+  // walls, pitched terracotta roof, glowing windows, porch, chimney and
+  // a brass weather mast, so the plaza reads as a place people live.
+  const station = new T.Group();
+  station.add(box(15, 6.4, 10.5, MAT.sandstone, 0, 3.2, 0));
+  station.add(box(15.7, 0.7, 11.2, MAT.sandstoneDark, 0, 0.35, 0));
+  station.add(box(15.7, 0.55, 11.2, MAT.woodDark, 0, 6.55, 0));
+  const roofL2 = box(16.8, 0.35, 7.4, MAT.rustRed, 0, 8.6, -2.9);
+  roofL2.rotation.x = 0.62;
+  const roofR2 = box(16.8, 0.35, 7.4, MAT.rustRed, 0, 8.6, 2.9);
+  roofR2.rotation.x = -0.62;
+  const ridge2 = cyl(0.28, 0.28, 17, MAT.woodDark, 0, 10.15, 0, 10);
+  ridge2.rotation.z = Math.PI / 2;
+  station.add(roofL2, roofR2, ridge2);
+  // Gable triangles closing the roof ends.
+  for (const sx of [-7.45, 7.45]) {
+    const gableGeo = new T.BufferGeometry();
+    gableGeo.setAttribute('position', new T.Float32BufferAttribute(
+      [0, 6.8, -5.2, 0, 6.8, 5.2, 0, 10.1, 0], 3));
+    gableGeo.computeVertexNormals();
+    const gable = new T.Mesh(gableGeo, std(0xd9b98a, 1, 0, { side: T.DoubleSide }));
+    gable.position.x = sx;
+    gable.castShadow = true;
+    station.add(gable);
+  }
+  const winMat = std(0xffd98a, 0.25, 0.1, { emissive: 0xffb84d, emissiveIntensity: 1.5 });
+  for (const wx of [-5.2, -1.8, 3.4, 6.0]) {
+    station.add(box(1.7, 2.1, 0.18, MAT.woodDark, wx, 3.9, 5.28, 0, false));
+    station.add(box(1.4, 1.8, 0.22, winMat, wx, 3.9, 5.3, 0, false));
+    station.add(box(0.14, 1.8, 0.26, MAT.woodDark, wx, 3.9, 5.32, 0, false));
+  }
+  station.add(box(2.1, 4.1, 0.24, MAT.teal, 0.9, 2.05, 5.3)); // door
+  station.add(box(0.24, 0.24, 0.3, MAT.brass, 1.65, 2.1, 5.45, 0, false));
+  // Porch: deck, posts, striped awning, bench and barrels.
+  station.add(box(13, 0.35, 3.6, MAT.wood, 0, 0.55, 7.0));
+  for (const px of [-6, -2, 2, 6]) {
+    station.add(cyl(0.15, 0.18, 3.6, MAT.woodDark, px, 2.4, 8.5, 8));
+  }
+  const awning = box(13.6, 0.16, 4.2, canopyMat, 0, 4.45, 7.1);
+  awning.rotation.x = -0.32;
+  station.add(awning);
+  station.add(box(3.4, 0.22, 1.0, MAT.woodPale, -4.2, 1.25, 7.6));
+  station.add(box(3.4, 0.9, 0.18, MAT.wood, -4.2, 1.85, 8.05));
+  crate(5.4, 7.4, 1.4, 0.3, station, 0.72);
+  barrel(-6.2, 7.2, MAT.teal, station, 0.72);
+  // Chimney + brass weather mast with spinning cups on the ridge.
+  station.add(box(1.5, 3.4, 1.5, MAT.sandstoneDark, -5.6, 10.4, 0));
+  station.add(box(1.9, 0.4, 1.9, MAT.stone, -5.6, 12.25, 0));
+  station.add(cyl(0.09, 0.12, 5.2, MAT.brass, 6.4, 12.4, 0, 8));
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2;
+    const cup = new T.Mesh(new T.SphereGeometry(0.34, 10, 8, 0, Math.PI), MAT.brass);
+    cup.position.set(6.4 + Math.cos(a) * 0.85, 14.9, Math.sin(a) * 0.85);
+    cup.rotation.y = -a;
+    cup.castShadow = true;
+    station.add(cup);
+  }
+  station.position.set(-12, heightAt(-12, 194), 194);
+  station.rotation.y = 0.42;
+  g.add(station);
+  signBoard('SURVEY STATION', 'EST. FIRST LIGHT', 2, 204, 0.9, g, 8);
 
   // Wind turbines: tapered tower, nacelle, 3 blades facing the SE breeze.
   const turbine = (x, z, h, speed) => {
@@ -306,8 +369,8 @@ function buildOutpost(parent, anim) {
     g.add(t);
     anim.turbines.push({ blades, speed });
   };
-  turbine(12, 166, 25, 1.7);
-  turbine(-8, 198, 20, 2.2);
+  turbine(-16, 148, 19, 1.7);
+  turbine(-28, 216, 16, 2.2);
 
   // Solar panel racks: tilted dark-blue panels in brass frames on legs.
   const solarRack = (x, z, ry) => {
@@ -350,21 +413,8 @@ function buildOutpost(parent, anim) {
   crate(52, 178, 1.4, 0.7, g); barrel(20, 190, MAT.teal, g);
   flagPole(30, 196, 9, g);
 
-  // Surveyors: one walking the plaza loop, one at the chart table, one
-  // sighting through a telescope tripod by the dock head.
-  const walker = surveyor(0xe8730c, 0x37506b, 0xf3e3c2);
-  g.add(walker.group);
-  anim.walker = {
-    npc: walker,
-    loop: [V3(22, 0, 186), V3(46, 0, 187), V3(47, 0, 198), V3(24, 0, 199)],
-    seg: 0, dist: 0, speed: 2.3,
-  };
-  const chartNpc = surveyor(0x0f766e, 0x6e4a2a, 0xe8730c);
-  chartNpc.group.position.set(34.5, 0, 193.5);
-  chartNpc.group.rotation.y = 2.6;
-  chartNpc.armR.rotation.x = -0.9; // pointing at the chart
-  chartNpc.armL.rotation.x = -0.45;
-  g.add(chartNpc.group);
+  // Surveyors live in life.js (12 named, quest-carrying). Chart table
+  // and telescope props stay here for INES and BRAM to work at.
   const table = new T.Group();
   table.add(box(3.6, 0.18, 2.2, MAT.wood, 0, 1.55, 0));
   const chart = box(3.2, 0.06, 1.85, MAT.cream, 0, 1.68, 0, 0, false);
@@ -376,12 +426,6 @@ function buildOutpost(parent, anim) {
   table.position.set(33, 0, 195.5); table.rotation.y = 0.5;
   g.add(table);
 
-  const scopeNpc = surveyor(0xb45309, 0x334155, 0xf6ead2);
-  scopeNpc.group.position.set(46.5, 0, 174);
-  scopeNpc.group.rotation.y = -0.7;
-  scopeNpc.armR.rotation.x = -1.15;
-  scopeNpc.armL.rotation.x = -0.8;
-  g.add(scopeNpc.group);
   const tripod = new T.Group();
   for (let i = 0; i < 3; i++) {
     const a = (i / 3) * Math.PI * 2;
@@ -745,7 +789,7 @@ export function buildDistricts() {
   seed = 4242;
   pennants.length = 0;
   const group = new T.Group();
-  const anim = { turbines: [], walker: null, craneLoad: null };
+  const anim = { turbines: [], craneLoad: null };
   buildOutpost(group, anim);
   buildBridge(group);
   buildSalvage(group, anim);
@@ -761,27 +805,6 @@ export function buildDistricts() {
     if (anim.craneLoad) {
       anim.craneLoad.rotation.x = Math.sin(t * 0.55) * 0.035;
       anim.craneLoad.rotation.z = Math.sin(t * 0.42 + 1.3) * 0.045;
-    }
-    const w = anim.walker;
-    if (w) {
-      const a = w.loop[w.seg];
-      const b = w.loop[(w.seg + 1) % w.loop.length];
-      const segLen = a.distanceTo(b);
-      w.dist += w.speed * dt;
-      if (w.dist >= segLen) { w.dist = 0; w.seg = (w.seg + 1) % w.loop.length; }
-      const pos = a.clone().lerp(b, Math.min(1, w.dist / segLen));
-      const npc = w.npc;
-      npc.group.position.set(pos.x, Math.abs(Math.sin(t * 5.2)) * 0.07, pos.z);
-      const targetYaw = Math.atan2(b.x - a.x, b.z - a.z);
-      let dy = targetYaw - npc.group.rotation.y;
-      while (dy > Math.PI) dy -= Math.PI * 2;
-      while (dy < -Math.PI) dy += Math.PI * 2;
-      npc.group.rotation.y += dy * Math.min(1, dt * 5);
-      const swing = Math.sin(t * 5.2) * 0.55;
-      npc.legL.rotation.x = swing;
-      npc.legR.rotation.x = -swing;
-      npc.armL.rotation.x = -swing * 0.7;
-      npc.armR.rotation.x = swing * 0.7;
     }
   }
   return { group, update };

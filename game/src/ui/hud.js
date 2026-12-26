@@ -1,7 +1,7 @@
 // hud.js — objective card, mode pill, interaction prompt, toasts and the
 // discovery log line. Plain DOM over the canvas, updated from worldState.
 
-import { LANDMARKS, nearestRelay, relayCount, state } from '../gameplay/worldState.js';
+import { LANDMARKS, SURVEYORS, nearestRelay, questProgress, relayCount, state } from '../gameplay/worldState.js';
 
 const el = (id) => document.getElementById(id);
 
@@ -47,6 +47,20 @@ export function buildHud() {
     },
     update(player, promptText) {
       el('relay-count').textContent = `${relayCount()}/6`;
+      el('crystal-count').textContent = `${state.crystals}/24`;
+      // Quest tracker: the outpost surveyors field quests, live
+      // progress from real state, done quests ticked gold.
+      const questList = el('quest-list');
+      if (questList) {
+        const rows = SURVEYORS.slice(0, 3).map((s) => {
+          const prog = questProgress(s);
+          const done = prog >= s.goal;
+          return `<div class="quest-row${done ? ' done' : ''}">` +
+            `<span class="q-name">${done ? '✓' : '◆'} ${s.name}</span> — ${s.quest} ` +
+            `<span class="q-prog">${prog}/${s.goal}</span></div>`;
+        }).join('');
+        if (questList.innerHTML !== rows) questList.innerHTML = rows;
+      }
       [...pips.children].forEach((pip, i) => pip.classList.toggle('on', state.relays[i]));
       const next = nearestRelay(player.x, player.z);
       el('objective-next').textContent = state.finale

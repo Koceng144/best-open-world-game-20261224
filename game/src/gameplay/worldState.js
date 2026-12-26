@@ -58,16 +58,56 @@ export const RUINS = [
   { x: 348, z: -44, rot: -0.9 },
 ];
 
+// Twelve named surveyors staff the districts; each carries a field quest
+// whose progress reads real game state (relays, crystals, charted pools,
+// discovered landmarks), so the quest tracker never lies.
+export const SURVEYORS = [
+  { name: 'MIRA',  district: 'Outpost Plaza',   quest: 'Chart 3 brine pools',        kind: 'pools',     goal: 3 },
+  { name: 'TOMAS', district: 'Outpost Plaza',   quest: 'Gather 8 salt crystals',     kind: 'crystals',  goal: 8 },
+  { name: 'INES',  district: 'Outpost Plaza',   quest: 'Align 3 solar relays',       kind: 'relays',    goal: 3 },
+  { name: 'BRAM',  district: 'Outpost Plaza',   quest: 'Discover 4 landmarks',       kind: 'discovered', goal: 4 },
+  { name: 'SABLE', district: 'Salvage Yard',    quest: 'Gather 16 salt crystals',    kind: 'crystals',  goal: 16 },
+  { name: 'ORIN',  district: 'Salvage Yard',    quest: 'Align 4 solar relays',       kind: 'relays',    goal: 4 },
+  { name: 'PETRA', district: 'Salvage Yard',    quest: 'Chart 5 brine pools',        kind: 'pools',     goal: 5 },
+  { name: 'JUNIPER', district: 'Canyon Waystation', quest: 'Discover 6 landmarks',   kind: 'discovered', goal: 6 },
+  { name: 'HALVOR', district: 'Canyon Waystation', quest: 'Align all 6 relays',      kind: 'relays',    goal: 6 },
+  { name: 'WREN',  district: 'Spire Plaza',     quest: 'Gather all 24 crystals',     kind: 'crystals',  goal: 24 },
+  { name: 'CASPIAN', district: 'Spire Plaza',   quest: 'Chart all 8 brine pools',    kind: 'pools',     goal: 8 },
+  { name: 'SOLENE', district: 'Spire Plaza',    quest: 'Wake the Helios Spire',      kind: 'relays',    goal: 6 },
+];
+
+// 24 glowing salt crystals scattered along routes and district edges.
+export const CRYSTALS = [
+  [48, 168], [72, 140], [96, 176], [20, 150], [-12, 128], [-58, 96],
+  [-118, 58], [-178, -18], [-214, -96], [-206, -196], [-128, -196],
+  [-38, -158], [52, -178], [142, -132], [206, -96], [232, -168],
+  [262, -64], [252, 34], [206, 116], [140, 196], [84, 248], [8, 268],
+  [-92, 252], [-168, 196],
+].map(([x, z]) => ({ x, z }));
+
 export const state = {
   mode: 'foot',                 // 'foot' | 'skiff'
   relays: LANDMARKS.map(() => false),
   discovered: new Set(),
+  crystals: 0,
+  crystalsTaken: new Set(),
+  poolsCharted: new Set(),
   finale: false,
   mapOpen: false,
   speedKmh: 0,
   toastUntil: 0,
   discoveryUntil: 0,
 };
+
+export function questProgress(surveyor) {
+  const raw = {
+    relays: relayCount(),
+    crystals: state.crystals,
+    pools: state.poolsCharted.size,
+    discovered: state.discovered.size,
+  }[surveyor.kind] ?? 0;
+  return Math.min(raw, surveyor.goal);
+}
 
 export function relayCount() {
   return state.relays.filter(Boolean).length;

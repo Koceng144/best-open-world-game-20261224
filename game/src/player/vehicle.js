@@ -200,7 +200,7 @@ export function buildWake() {
   geo.setAttribute('position', new T.BufferAttribute(pos, 3));
   const points = new T.Points(geo, new T.PointsMaterial({
     map: radialTexture('rgba(255,246,224,0.9)', 'rgba(255,246,224,0)'),
-    size: 6.5, transparent: true, opacity: 0.6, depthWrite: false,
+    size: 4.6, transparent: true, opacity: 0.42, depthWrite: false,
   }));
   let head = 0;
   return {
