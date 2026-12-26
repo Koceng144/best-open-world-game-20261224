@@ -31,16 +31,33 @@ export function drawChart(ctx, w, h, player, opts = {}) {
   ctx.lineWidth = big ? 3 : 2;
   ctx.stroke();
 
-  // Mesas as red contour blobs.
+  // Mesas as angular faceted polygons (matching the cliff silhouettes),
+  // with a smaller offset inner contour — never concentric ovals.
+  const mesaPoly = (m, f, seedOff) => {
+    const N = 11;
+    ctx.beginPath();
+    for (let i = 0; i < N; i++) {
+      const a = (i / N) * Math.PI * 2 + seedOff;
+      const h = Math.sin(m.x * 12.9 + i * 78.2 + seedOff * 40) * 43758.5;
+      const wob = 0.78 + (h - Math.floor(h)) * 0.42;
+      const px = X(m.x + Math.cos(a) * m.r * f * wob);
+      const py = Y(m.z + Math.sin(a) * m.r * f * wob * m.s);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+  };
   for (const m of MESAS) {
-    ctx.fillStyle = 'rgba(194,94,51,0.82)';
-    ctx.beginPath();
-    ctx.ellipse(X(m.x), Y(m.z), m.r * 0.82 * scale, m.r * 0.82 * m.s * scale, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(194,94,51,0.85)';
+    mesaPoly(m, 0.92, 0.3);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(140,62,30,0.9)';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.ellipse(X(m.x), Y(m.z), m.r * 0.5 * scale, m.r * 0.5 * m.s * scale, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(120,48,20,0.95)';
+    ctx.lineWidth = big ? 2 : 1.4;
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(224,162,102,0.75)';
+    mesaPoly(m, 0.52, 1.15);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(140,62,30,0.8)';
+    ctx.lineWidth = 1.2;
     ctx.stroke();
   }
 
@@ -112,8 +129,9 @@ export function drawChart(ctx, w, h, player, opts = {}) {
     if (big) {
       ctx.font = '900 19px "Trebuchet MS", sans-serif';
       ctx.fillStyle = '#21303a';
-      ctx.strokeStyle = 'rgba(253,246,224,0.9)';
-      ctx.lineWidth = 4;
+      ctx.strokeStyle = 'rgba(253,246,224,0.96)';
+      ctx.lineWidth = 7;
+      ctx.lineJoin = 'round';
       const label = lm.name.toUpperCase();
       ctx.strokeText(label, x, y - r - 9);
       ctx.fillText(label, x, y - r - 9);
@@ -135,6 +153,10 @@ export function drawChart(ctx, w, h, player, opts = {}) {
   ctx.closePath(); ctx.fill(); ctx.stroke();
   if (big) {
     ctx.font = '900 21px "Trebuchet MS", sans-serif';
+    ctx.strokeStyle = 'rgba(253,246,224,0.96)';
+    ctx.lineWidth = 7;
+    ctx.lineJoin = 'round';
+    ctx.strokeText('HELIOS GLASS SPIRE', sx, sy + sr + 24);
     ctx.fillStyle = '#92400e';
     ctx.fillText('HELIOS GLASS SPIRE', sx, sy + sr + 24);
   }

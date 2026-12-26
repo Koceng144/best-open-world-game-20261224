@@ -2,7 +2,7 @@
 // ruins, salt crystal clusters, survey stakes, wind-bent shrubs, drifting
 // salt dust and glittering crust sparkles.
 
-import { RUINS } from '../gameplay/worldState.js';
+import { LANDMARKS, MESAS, RUINS, WORLD } from '../gameplay/worldState.js';
 import { radialTexture } from './sky.js';
 
 const T = window.THREE;
@@ -38,39 +38,52 @@ export function buildProps() {
   const group = new T.Group();
   for (const r of RUINS) group.add(ruin(r.x, r.z, r.rot));
 
-  // Salt crystal clusters.
-  const crystalMat = new T.MeshStandardMaterial({
-    color: 0xffffff, roughness: 0.25, metalness: 0.1, flatShading: true,
-    emissive: 0xbfd9d4, emissiveIntensity: 0.25,
+  // Low edge stones ONLY along the rail lines and at mesa feet — the open
+  // pan itself stays clean white hex crust (no green pyramids, no spikes).
+  const stoneMat = new T.MeshStandardMaterial({
+    color: 0xe9dfc8, roughness: 0.95, flatShading: true,
   });
-  const crystalGeo = new T.ConeGeometry(0.8, 3.2, 5);
-  const crystals = new T.InstancedMesh(crystalGeo, crystalMat, 240);
+  const stoneGeo = new T.DodecahedronGeometry(1, 0);
+  const spots = [];
+  const railPts = [...LANDMARKS.map((lm) => [lm.x, lm.z])];
+  for (let i = 0; i < railPts.length; i++) {
+    const [ax, az] = railPts[i];
+    const [bx, bz] = railPts[(i + 1) % railPts.length];
+    const len = Math.hypot(bx - ax, bz - az);
+    for (let d = 14; d < len - 8; d += 17) {
+      const t = d / len, side = (spots.length % 2 ? 1 : -1) * (3.4 + rnd() * 2.2);
+      const px = -(bz - az) / len, pz = (bx - ax) / len;
+      spots.push([ax + (bx - ax) * t + px * side, az + (bz - az) * t + pz * side]);
+    }
+    // Spoke stones from plaza toward each landmark.
+    for (let d = 52; d < len * 0.9; d += 26) {
+      const t = d / Math.hypot(ax - WORLD.spire.x, az - WORLD.spire.z);
+      if (t > 0.92) break;
+      const side = (spots.length % 2 ? 1 : -1) * 3.6;
+      const dx = ax - WORLD.spire.x, dz = az - WORLD.spire.z;
+      const dl = Math.hypot(dx, dz);
+      spots.push([WORLD.spire.x + dx * t - dz / dl * side,
+        WORLD.spire.z + dz * t + dx / dl * side]);
+    }
+  }
+  for (const ms of MESAS) {
+    for (let i = 0; i < 10; i++) {
+      const a = rnd() * Math.PI * 2;
+      const rr = ms.r * (1.16 + rnd() * 0.2);
+      spots.push([ms.x + Math.cos(a) * rr, ms.z + Math.sin(a) * rr * ms.s]);
+    }
+  }
+  const stones = new T.InstancedMesh(stoneGeo, stoneMat, spots.length);
   const m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler();
-  for (let i = 0; i < 240; i++) {
-    const a = rnd() * Math.PI * 2, r = 46 + rnd() * 370;
-    const s = 0.5 + rnd() * 1.7;
-    e.set((rnd() - 0.5) * 0.5, rnd() * Math.PI, (rnd() - 0.5) * 0.5);
+  spots.forEach(([x, z], i) => {
+    const s = 0.55 + rnd() * 1.15;
+    e.set(rnd() * 0.6, rnd() * Math.PI, rnd() * 0.6);
     q.setFromEuler(e);
-    m.compose(new T.Vector3(Math.cos(a) * r, s * 1.1, Math.sin(a) * r - 30), q, new T.Vector3(s, s, s));
-    crystals.setMatrixAt(i, m);
-  }
-  crystals.castShadow = true;
-  group.add(crystals);
-
-  // Dry shrubs: dark teal cones that give the white pan scale.
-  const shrubMat = new T.MeshStandardMaterial({ color: 0x5b8a72, roughness: 1, flatShading: true });
-  const shrubGeo = new T.ConeGeometry(1.5, 2.6, 7);
-  const shrubs = new T.InstancedMesh(shrubGeo, shrubMat, 170);
-  for (let i = 0; i < 170; i++) {
-    const a = rnd() * Math.PI * 2, r = 60 + rnd() * 360;
-    const s = 0.7 + rnd() * 1.5;
-    e.set((rnd() - 0.5) * 0.24, rnd() * Math.PI, (rnd() - 0.5) * 0.24);
-    q.setFromEuler(e);
-    m.compose(new T.Vector3(Math.cos(a) * r, s * 0.62, Math.sin(a) * r - 30), q, new T.Vector3(s * 1.25, s * 0.55, s * 1.25));
-    shrubs.setMatrixAt(i, m);
-  }
-  shrubs.castShadow = true;
-  group.add(shrubs);
+    m.compose(new T.Vector3(x, s * 0.3, z), q, new T.Vector3(s * 1.3, s * 0.5, s));
+    stones.setMatrixAt(i, m);
+  });
+  stones.castShadow = true; stones.receiveShadow = true;
+  group.add(stones);
 
   // Survey stakes with orange flags marking a spiral to the spire.
   const stakeMat = new T.MeshStandardMaterial({ color: 0x57534e, roughness: 0.8 });

@@ -15,9 +15,9 @@ const MAT = {
   concrete: new T.MeshStandardMaterial({ color: 0xcfc8b8, roughness: 0.92, flatShading: true }),
   steel: new T.MeshStandardMaterial({ color: 0x5b6b73, roughness: 0.45, metalness: 0.75 }),
   rust: new T.MeshStandardMaterial({ color: 0x9a4a26, roughness: 0.85, metalness: 0.3, flatShading: true }),
-  dishWhite: new T.MeshStandardMaterial({ color: 0xf8f4e8, roughness: 0.35, metalness: 0.25, side: T.DoubleSide }),
+  dishWhite: new T.MeshStandardMaterial({ color: 0xf8f4e8, roughness: 0.35, metalness: 0.25, side: T.DoubleSide, emissive: 0x9a8a68, emissiveIntensity: 0.38 }),
   gold: new T.MeshStandardMaterial({ color: 0xf5b81e, roughness: 0.3, metalness: 0.7, emissive: 0x92580a, emissiveIntensity: 0.45 }),
-  tealGlass: new T.MeshStandardMaterial({ color: 0x2fc4c8, roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.78, emissive: 0x0e7c86, emissiveIntensity: 0.65 }),
+  tealGlass: new T.MeshStandardMaterial({ color: 0x2fc4c8, roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.9, emissive: 0x0e7c86, emissiveIntensity: 0.95 }),
 };
 
 function box(w, h, d, mat, x = 0, y = 0, z = 0, ry = 0) {
@@ -59,14 +59,14 @@ export function buildSpire() {
   prism.castShadow = true;
   g.add(prism);
   const core = new T.Mesh(
-    new T.CylinderGeometry(0.9, 3.4, height * 0.94, 6),
+    new T.CylinderGeometry(1.25, 4.1, height * 0.94, 6),
     new T.MeshBasicMaterial({ color: 0xffc93c }));
   core.position.y = height / 2 + 4;
   g.add(core);
   for (let i = 0; i < 7; i++) {
     const t = i / 6;
     const r = 10.5 + (2.2 - 10.5) * t + 0.9;
-    const hoop = new T.Mesh(new T.TorusGeometry(r, 0.42, 8, 6), MAT.gold);
+    const hoop = new T.Mesh(new T.TorusGeometry(r, 0.58, 8, 6), MAT.gold);
     hoop.rotation.x = Math.PI / 2;
     hoop.rotation.z = Math.PI / 6;
     hoop.position.y = 10 + t * (height - 14);
@@ -89,9 +89,19 @@ export function buildSpire() {
     map: radialTexture('rgba(255,220,120,0.95)', 'rgba(255,220,120,0)'),
     transparent: true, depthWrite: false,
   }));
-  glow.scale.set(90, 90, 1);
+  glow.scale.set(110, 110, 1);
   glow.position.y = height + 10;
   g.add(glow);
+  const crownRing = new T.Mesh(new T.TorusGeometry(8.6, 0.65, 10, 40), MAT.gold);
+  crownRing.rotation.x = Math.PI / 2.35;
+  crownRing.position.y = height + 10;
+  g.add(crownRing);
+  const crownRing2 = new T.Mesh(new T.TorusGeometry(11.5, 0.4, 8, 40),
+    new T.MeshBasicMaterial({ color: 0xffd34d, transparent: true, opacity: 0.75,
+      blending: T.AdditiveBlending, depthWrite: false }));
+  crownRing2.rotation.x = Math.PI / 2;
+  crownRing2.position.y = height + 2;
+  g.add(crownRing2);
 
   g.position.set(x, 0, z);
   return { group: g, crown, pillar, glow, tip: new T.Vector3(x, height + 10, z) };
@@ -104,6 +114,7 @@ function buildRelay(lm, spireTip) {
   g.add(cyl(1.1, 1.7, 7.5, MAT.steel, 0, 5.2, 0, 12));
 
   const dishPivot = new T.Group();
+  dishPivot.rotation.order = 'YXZ'; // yaw-then-tilt, matches beam origin math
   dishPivot.position.y = 9.6;
   const dish = new T.Mesh(new T.SphereGeometry(7.6, 28, 12, 0, Math.PI * 2, 0, 0.86), MAT.dishWhite);
   dish.rotation.x = Math.PI;           // bowl opens upward-forward
@@ -120,6 +131,11 @@ function buildRelay(lm, spireTip) {
     new T.MeshBasicMaterial({ color: 0x8a8f94 }));
   feed.position.y = 6.2;
   dishPivot.add(feed);
+  // Gold emitter ring centred exactly on the feed — the beam starts here.
+  const emitter = new T.Mesh(new T.TorusGeometry(0.85, 0.14, 10, 28), MAT.gold);
+  emitter.position.y = 6.2;
+  emitter.rotation.x = -1.05;
+  dishPivot.add(emitter);
   g.add(dishPivot);
 
   // Alignment console the player stands at and presses F.
@@ -134,28 +150,44 @@ function buildRelay(lm, spireTip) {
   console_.rotation.y = -0.9;
   g.add(console_);
 
-  // Golden beam to the spire, additive and slightly pulsing (main loop).
-  const from = new T.Vector3(lm.x, 15.8, lm.z);
+  // Golden beam to the spire: two additive layers (thin white-gold core
+  // inside a transparent gold aura) whose base sits EXACTLY at the centre
+  // of the emitter ring once the dish swings to its aligned pose.
+  const alignYaw = Math.atan2(WORLD.spire.x - lm.x, WORLD.spire.z - lm.z);
+  const feedLocal = new T.Vector3(0, 6.2, 0)
+    .applyEuler(new T.Euler(-0.42, alignYaw, 0, 'YXZ'));
+  const from = new T.Vector3(lm.x + feedLocal.x, 9.6 + feedLocal.y, lm.z + feedLocal.z);
   const dir = spireTip.clone().sub(from);
   const len = dir.length();
+  const beamQuat = new T.Quaternion()
+    .setFromUnitVectors(new T.Vector3(0, 1, 0), dir.clone().normalize());
+  const beamMid = from.clone().addScaledVector(dir, 0.5);
   const beam = new T.Mesh(
-    new T.CylinderGeometry(0.85, 1.7, len, 12, 1, true),
+    new T.CylinderGeometry(0.62, 1.2, len, 14, 1, true),
     new T.MeshBasicMaterial({
-      color: 0xf59e0b, transparent: true, opacity: 0.88,
-      depthWrite: false, side: T.DoubleSide,
+      color: 0xf59e0b, transparent: true, opacity: 0.42,
+      blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide,
     }));
-  beam.position.copy(from).addScaledVector(dir, 0.5);
-  beam.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), dir.clone().normalize());
+  beam.position.copy(beamMid);
+  beam.quaternion.copy(beamQuat);
   beam.visible = false;
   const beamCore = new T.Mesh(
-    new T.CylinderGeometry(0.34, 0.6, len, 8, 1, true),
+    new T.CylinderGeometry(0.24, 0.5, len, 10, 1, true),
     new T.MeshBasicMaterial({
       color: 0xffe27a, transparent: true, opacity: 0.95,
-      depthWrite: false, side: T.DoubleSide,
+      blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide,
     }));
-  beamCore.position.copy(beam.position);
-  beamCore.quaternion.copy(beam.quaternion);
+  beamCore.position.copy(beamMid);
+  beamCore.quaternion.copy(beamQuat);
   beamCore.visible = false;
+  // Flare sprite pinned to the emitter centre.
+  const beamGlow = new T.Sprite(new T.SpriteMaterial({
+    map: radialTexture('rgba(255,224,130,0.98)', 'rgba(255,180,40,0)'),
+    transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+  }));
+  beamGlow.scale.set(19, 19, 1);
+  beamGlow.position.copy(from);
+  beamGlow.visible = false;
 
   // Idle beacon so an unaligned relay still pulls the eye across the pan.
   const beacon = new T.Mesh(
@@ -167,7 +199,7 @@ function buildRelay(lm, spireTip) {
   beacon.position.set(lm.x, 40, lm.z);
 
   g.position.set(lm.x, 0, lm.z);
-  return { group: g, dishPivot, feed, screen, beam, beamCore, beacon, consolePos: new T.Vector3(lm.x + 7.5, 0, lm.z + 5.5) };
+  return { group: g, dishPivot, feed, screen, beam, beamCore, beamGlow, beacon, consolePos: new T.Vector3(lm.x + 7.5, 0, lm.z + 5.5) };
 }
 
 // ---- Landmark silhouettes ---------------------------------------------------
@@ -194,10 +226,41 @@ function wreckLandmark() {
   const g = new T.Group();
   const hull = box(74, 13, 17, MAT.rust, 0, 6.5, 0);
   hull.rotation.z = 0.045;
-  const bow = cyl(0.5, 8.6, 26, MAT.rust, 48, 6.5, 0, 4);
-  bow.rotation.z = Math.PI / 2; bow.rotation.y = Math.PI / 4; bow.scale.z = 1.9;
+  // Tapered, slightly lifted bow so the wreck reads as a ship from afar.
+  const bow = new T.Mesh(new T.CylinderGeometry(0.4, 8.4, 30, 4), MAT.rust);
+  bow.rotation.z = Math.PI / 2 - 0.1; bow.rotation.y = Math.PI / 4;
+  bow.scale.set(1, 1, 1.85);
+  bow.position.set(50, 7.6, 0);
+  bow.castShadow = true; bow.receiveShadow = true;
   const stern = box(14, 20, 16, MAT.rust, -40, 10, 0);
   g.add(hull, bow, stern);
+  // Hull ribs + waterline stripe along both flanks.
+  const ribMat = new T.MeshStandardMaterial({ color: 0x6e3319, roughness: 0.9, metalness: 0.3, flatShading: true });
+  for (let i = 0; i < 11; i++) {
+    for (const side of [-1, 1]) {
+      g.add(box(1.1, 12.4, 0.7, ribMat, -33 + i * 6.6, 6.5, side * 8.65));
+    }
+  }
+  for (const side of [-1, 1]) {
+    g.add(box(73, 1.5, 0.5, ribMat, 0, 2.1, side * 8.7));
+    g.add(box(73, 0.8, 0.5, MAT.gold, 0, 12.6, side * 8.7));
+  }
+  // Bridge tower: window bands on three faces + funnel.
+  const winMat = new T.MeshStandardMaterial({
+    color: 0x164e63, roughness: 0.15, metalness: 0.5,
+    emissive: 0x0e7490, emissiveIntensity: 0.55,
+  });
+  g.add(box(1.2, 3.2, 13.5, winMat, -32.6, 16.4, 0));
+  for (const side of [-1, 1]) {
+    g.add(box(12.5, 3.2, 1.2, winMat, -40, 16.4, side * 8.1));
+    for (let i = 0; i < 4; i++) {
+      g.add(box(2.1, 2.1, 0.6, winMat, -45 + i * 3.4, 10.5, side * 8.15));
+    }
+  }
+  g.add(box(15.5, 1.1, 17.5, ribMat, -40, 20.4, 0));
+  const funnel = cyl(2.6, 3.1, 9, ribMat, -44, 24.5, 0, 14);
+  g.add(funnel);
+  g.add(cyl(2.75, 2.75, 1.6, MAT.gold, -44, 28.2, 0, 14));
   const containerCols = [0xb45309, 0x0f766e, 0x9a3412, 0x365314, 0x7c2d12, 0x155e75];
   containerCols.forEach((col, i) => {
     const mat = new T.MeshStandardMaterial({ color: col, roughness: 0.8, metalness: 0.25, flatShading: true });
@@ -320,7 +383,7 @@ export function buildLandmarks(spireTip) {
     sil.rotation.y += away;
     group.add(sil);
     const relay = buildRelay(lm, spireTip);
-    group.add(relay.group, relay.beam, relay.beamCore, relay.beacon);
+    group.add(relay.group, relay.beam, relay.beamCore, relay.beamGlow, relay.beacon);
     relays.push(relay);
   });
   return { group, relays };

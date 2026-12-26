@@ -30,16 +30,27 @@ export function buildCharacter() {
   helmet.position.y = 2.52;
   const brim = add(new T.Mesh(new T.CylinderGeometry(0.72, 0.78, 0.09, 20), robe));
   brim.position.y = 2.56;
-  const goggles = add(new T.Mesh(new T.BoxGeometry(0.52, 0.2, 0.16),
-    new T.MeshStandardMaterial({ color: 0x164e63, roughness: 0.15, metalness: 0.5 })));
+  const goggles = add(new T.Mesh(new T.BoxGeometry(0.62, 0.27, 0.2),
+    new T.MeshStandardMaterial({ color: 0x083344, roughness: 0.1, metalness: 0.65,
+      emissive: 0x0e7490, emissiveIntensity: 0.5 })));
   goggles.position.set(0, 2.46, 0.3);
-  const scarf = add(new T.Mesh(new T.ConeGeometry(0.3, 1.25, 8), teal));
-  scarf.position.set(0, 1.95, -0.42);
-  scarf.rotation.x = 0.5;
+  const visorBand = add(new T.Mesh(new T.TorusGeometry(0.37, 0.07, 8, 20), robe));
+  visorBand.rotation.x = Math.PI / 2; visorBand.position.y = 2.5;
+  const scarf = add(new T.Mesh(new T.ConeGeometry(0.34, 1.7, 8), teal));
+  scarf.position.set(0, 1.9, -0.5);
+  scarf.rotation.x = 0.62;
+  const scarfTail = add(new T.Mesh(new T.ConeGeometry(0.22, 1.25, 8),
+    new T.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.8, flatShading: true })));
+  scarfTail.position.set(0.24, 1.82, -0.52);
+  scarfTail.rotation.x = 0.85; scarfTail.rotation.z = -0.25;
 
   // Backpack with a rolled chart and a glowing relay key.
-  const pack = add(new T.Mesh(new T.BoxGeometry(0.62, 0.85, 0.36), teal));
-  pack.position.set(0, 1.72, -0.52);
+  const pack = add(new T.Mesh(new T.BoxGeometry(0.68, 0.92, 0.4), teal));
+  pack.position.set(0, 1.72, -0.54);
+  const packPanel = add(new T.Mesh(new T.BoxGeometry(0.56, 0.72, 0.08),
+    new T.MeshStandardMaterial({ color: 0x1d4e89, roughness: 0.18, metalness: 0.65,
+      emissive: 0x0b2a4a, emissiveIntensity: 0.7 })));
+  packPanel.position.set(0, 1.74, -0.78);
   const roll = add(new T.Mesh(new T.CylinderGeometry(0.14, 0.14, 0.95, 10), cloth));
   roll.rotation.z = Math.PI / 2; roll.position.set(0, 2.22, -0.52);
   const key = add(new T.Mesh(new T.OctahedronGeometry(0.17, 0),
@@ -67,7 +78,7 @@ export function buildCharacter() {
     arm.rotation.z = side * 0.16;
   }
 
-  g.scale.setScalar(1.55); // readable at third-person distance
+  g.scale.setScalar(1.74); // readable at third-person distance
   return { group: g, armL, armR, legL, legR, scarf, key, body };
 }
 

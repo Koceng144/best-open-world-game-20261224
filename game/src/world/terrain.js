@@ -53,6 +53,90 @@ function saltTexture() {
   return tex;
 }
 
+// Deterministic hash noise so every mesa keeps its own cliff silhouette.
+function hashNoise(a, b, c) {
+  const s = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453;
+  return s - Math.floor(s);
+}
+
+function buildMesa(m, mesaMat, footMat) {
+  const mesa = new T.Group();
+  const SEG = 24;
+  // Ring profile: talus skirt, cliff wall, uneven ledges, caprock rim.
+  const rings = [
+    { t: 0.0, r: 1.24 }, { t: 0.07, r: 1.1 }, { t: 0.2, r: 1.0 },
+    { t: 0.38, r: 0.93 }, { t: 0.52, r: 0.88 }, { t: 0.68, r: 0.79 },
+    { t: 0.82, r: 0.73 }, { t: 0.93, r: 0.66 }, { t: 1.0, r: 0.62 },
+  ];
+  const lean = (hashNoise(m.x, m.z, 1) - 0.5) * 0.16; // summit drift
+  const pt = (ring, i) => {
+    const a = (i / SEG) * Math.PI * 2;
+    const n = hashNoise(m.x + i * 3.1, ring.t * 40, m.z);
+    const n2 = hashNoise(i * 7.3, m.z, ring.t * 90);
+    // Stronger horizontal noise low on the cliff, calmer at the rim.
+    const wobble = 1 + (n - 0.5) * 0.3 * (1 - ring.t * 0.55)
+      + Math.sin(a * 3 + m.x) * 0.05;
+    const r = m.r * ring.r * wobble;
+    const y = ring.t === 0 ? -1.5
+      : m.h * ring.t + (n2 - 0.5) * m.h * 0.055 * (ring.t < 1 ? 1 : 0.25);
+    return new T.Vector3(
+      Math.cos(a) * r + lean * m.r * ring.t, y, Math.sin(a) * r * m.s);
+  };
+  const low = new T.Color(0x8a3d1e), mid = new T.Color(0xc25e33),
+    high = new T.Color(0xe6b07a), cap = new T.Color(0xefdcb4);
+  const faceCol = (t, i, ringIdx) => {
+    const c = t < 0.55
+      ? low.clone().lerp(mid, t / 0.55)
+      : mid.clone().lerp(high, (t - 0.55) / 0.45);
+    if (ringIdx >= rings.length - 2) c.lerp(cap, 0.55);
+    const v = 0.9 + hashNoise(i * 13.7, ringIdx * 5.1, m.x) * 0.2;
+    return [c.r * v, c.g * v, c.b * v];
+  };
+  const pos = [], col = [];
+  const tri = (a, b, c, rgb) => {
+    pos.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
+    for (let k = 0; k < 3; k++) col.push(...rgb);
+  };
+  for (let rI = 0; rI < rings.length - 1; rI++) {
+    for (let i = 0; i < SEG; i++) {
+      const j = (i + 1) % SEG;
+      const a = pt(rings[rI], i), b = pt(rings[rI], j);
+      const c = pt(rings[rI + 1], j), d = pt(rings[rI + 1], i);
+      const rgb = faceCol((rings[rI].t + rings[rI + 1].t) / 2, i, rI);
+      tri(a, b, c, rgb); tri(a, c, d, rgb);
+    }
+  }
+  // Irregular flat summit.
+  const topRing = rings[rings.length - 1];
+  const centre = new T.Vector3(lean * m.r, m.h + 1.2, 0);
+  for (let i = 0; i < SEG; i++) {
+    tri(pt(topRing, i), pt(topRing, (i + 1) % SEG), centre,
+      faceCol(1, i, rings.length - 1));
+  }
+  const geo = new T.BufferGeometry();
+  geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+  geo.computeVertexNormals();
+  const cliff = new T.Mesh(geo, mesaMat);
+  cliff.castShadow = true; cliff.receiveShadow = true;
+  mesa.add(cliff);
+  // Fallen boulders scattered only at the mesa foot.
+  for (let i = 0; i < 9; i++) {
+    const a = hashNoise(m.x, i * 3.7, 9) * Math.PI * 2;
+    const rr = m.r * (1.08 + hashNoise(i, m.z, 4) * 0.22);
+    const s = 1.6 + hashNoise(i * 5.3, m.x, 2) * 3.4;
+    const b = new T.Mesh(new T.DodecahedronGeometry(s, 0), footMat);
+    b.position.set(Math.cos(a) * rr, s * 0.42, Math.sin(a) * rr * m.s);
+    b.scale.y = 0.62;
+    b.rotation.set(a, a * 2.1, a * 0.7);
+    b.castShadow = true; b.receiveShadow = true;
+    mesa.add(b);
+  }
+  mesa.position.set(m.x, 0, m.z);
+  mesa.rotation.y = hashNoise(m.z, m.x, 7) * Math.PI;
+  return mesa;
+}
+
 export function buildTerrain() {
   const group = new T.Group();
 
@@ -90,14 +174,15 @@ export function buildTerrain() {
     const deep = new T.Mesh(new T.CircleGeometry(0.58, 36), deepMat);
     deep.rotation.x = -Math.PI / 2; deep.position.y = 0.3;
     pool.add(rim, water, deep);
-    // Crystal shards glittering around the shoreline.
-    for (let i = 0; i < 14; i++) {
-      const a = (i / 14) * Math.PI * 2 + p.x;
-      const shard = new T.Mesh(new T.ConeGeometry(0.55, 1.6 + (i % 3) * 0.5, 5), rimMat);
-      shard.position.set(Math.cos(a) * 1.04, 0.5, Math.sin(a) * 1.04);
-      shard.rotation.z = Math.cos(a) * 0.35;
-      shard.castShadow = true;
-      pool.add(shard);
+    // Low salt-crust bumps hugging the outer rim — never spikes in the water.
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2 + p.x;
+      const bump = new T.Mesh(new T.DodecahedronGeometry(0.5, 0), rimMat);
+      bump.scale.set(0.06, 0.75, 0.09);
+      bump.position.set(Math.cos(a) * 1.1, 0.18, Math.sin(a) * 1.1);
+      bump.rotation.y = a;
+      bump.castShadow = true; bump.receiveShadow = true;
+      pool.add(bump);
     }
     pool.scale.set(p.rx, 1, p.rz);
     pool.position.set(p.x, 0, p.z);
@@ -105,32 +190,14 @@ export function buildTerrain() {
     group.add(pool);
   }
 
-  // Layered mesas: stacked strata cylinders with a pale caprock.
-  const strata = [0xbc5a30, 0xc4653a, 0xb2542c, 0xcb7345, 0xba5c33];
-  for (const m of MESAS) {
-    const mesa = new T.Group();
-    const layers = 5;
-    for (let i = 0; i < layers; i++) {
-      const t0 = i / layers, t1 = (i + 1) / layers;
-      const geo = new T.CylinderGeometry(
-        m.r * (1 - t1 * 0.34), m.r * (1 - t0 * 0.34), m.h / layers, 26, 1);
-      const mat = new T.MeshStandardMaterial({ color: strata[i % strata.length], roughness: 0.96, flatShading: true });
-      const seg = new T.Mesh(geo, mat);
-      seg.position.set(Math.sin(m.x + i * 2.7) * 3.2, (t0 + t1) / 2 * m.h, Math.cos(m.z + i * 1.9) * 3.2);
-      seg.rotation.y = m.x * 0.01 + i * 0.14;
-      seg.castShadow = true; seg.receiveShadow = true;
-      mesa.add(seg);
-    }
-    const cap = new T.Mesh(
-      new T.CylinderGeometry(m.r * 0.68, m.r * 0.7, 3.2, 26),
-      new T.MeshStandardMaterial({ color: 0xe8d9b8, roughness: 1, flatShading: true }));
-    cap.position.y = m.h + 1.4;
-    cap.castShadow = true;
-    mesa.add(cap);
-    mesa.scale.set(1, 1, m.s);
-    mesa.position.set(m.x, 0, m.z);
-    group.add(mesa);
-  }
+  // Faceted asymmetric mesas: one noise-displaced cliff mesh per butte with
+  // uneven ledges, a rocky talus skirt and a warm terracotta height gradient
+  // baked into vertex colours. No stacked-cylinder "layer cake".
+  const mesaMat = new T.MeshStandardMaterial({
+    vertexColors: true, roughness: 0.97, flatShading: true,
+  });
+  const footMat = new T.MeshStandardMaterial({ color: 0xa8542e, roughness: 1, flatShading: true });
+  for (const m of MESAS) group.add(buildMesa(m, mesaMat, footMat));
   return group;
 }
 

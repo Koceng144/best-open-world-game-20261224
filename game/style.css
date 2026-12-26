@@ -6,17 +6,17 @@ body { font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif; color: #213
 #hud { position: fixed; inset: 0; pointer-events: none; }
 
 #title-card {
-  position: absolute; top: 18px; left: 20px; padding: 10px 16px 9px;
+  position: absolute; top: 14px; left: 16px; padding: 7px 13px 6px;
   background: rgba(255, 252, 240, 0.88); border: 2px solid #21303a; border-radius: 4px;
   box-shadow: 5px 5px 0 rgba(33, 48, 58, 0.85);
 }
-#game-title { font-size: 30px; font-weight: 900; letter-spacing: 4px; line-height: 1; color: #17303e; }
-#game-title::after { content: ""; display: block; height: 5px; margin-top: 6px;
+#game-title { font-size: 21px; font-weight: 900; letter-spacing: 4px; line-height: 1; color: #17303e; }
+#game-title::after { content: ""; display: block; height: 4px; margin-top: 4px;
   background: linear-gradient(90deg, #f59e0b, #facc15 55%, #14b8a6); }
-#game-sub { margin-top: 5px; font-size: 12.5px; font-weight: 700; letter-spacing: 1.6px; color: #8a5a12; text-transform: uppercase; }
+#game-sub { margin-top: 3px; font-size: 10.5px; font-weight: 700; letter-spacing: 1.6px; color: #8a5a12; text-transform: uppercase; }
 
 #objective-card {
-  position: absolute; top: 118px; left: 20px; padding: 10px 14px;
+  position: absolute; top: 86px; left: 16px; padding: 10px 14px;
   background: rgba(23, 48, 62, 0.88); border: 2px solid #facc15; border-radius: 4px; color: #fff7dd;
   box-shadow: 5px 5px 0 rgba(33, 48, 58, 0.55);
 }
@@ -28,7 +28,7 @@ body { font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif; color: #213
 #objective-next { font-size: 13.5px; font-weight: 700; letter-spacing: 0.4px; color: #bae6fd; }
 
 #minimap-card {
-  position: absolute; top: 18px; right: 20px; padding: 7px 7px 5px;
+  position: absolute; top: 14px; right: 16px; padding: 7px 7px 5px;
   background: rgba(255, 252, 240, 0.92); border: 2px solid #21303a; border-radius: 4px;
   box-shadow: 5px 5px 0 rgba(33, 48, 58, 0.85);
 }
@@ -58,8 +58,8 @@ body { font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif; color: #213
 #prompt.show { opacity: 1; }
 
 #toast {
-  position: absolute; left: 50%; top: 86px; transform: translateX(-50%); text-align: center;
-  padding: 8px 20px; font-size: 18px; font-weight: 900; letter-spacing: 2px; white-space: nowrap;
+  position: absolute; left: 50%; top: 16px; max-width: 44vw; transform: translateX(-50%); text-align: center;
+  padding: 7px 18px; font-size: 16px; font-weight: 900; letter-spacing: 2px; white-space: nowrap;
   background: rgba(255, 252, 240, 0.94); border: 2px solid #b45309; border-radius: 4px; color: #92400e;
   opacity: 0; transition: opacity 0.25s;
 }

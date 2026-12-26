@@ -64,7 +64,35 @@ export function buildSkiff() {
     g.add(wing);
     wings.push(wing);
   }
-  // Upright solar sail behind the seat.
+  // Wing-root struts: solid spars from hull/deck out to each solar wing.
+  for (const side of [-1, 1]) {
+    for (const zz of [-2.45, -0.55]) {
+      const strut = add(new T.Mesh(new T.BoxGeometry(3.4, 0.34, 0.42), frameMat));
+      strut.position.set(side * 2.15, 1.62, zz);
+      strut.rotation.z = side * 0.1;
+    }
+    const brace = add(new T.Mesh(new T.CylinderGeometry(0.13, 0.13, 3.1, 8), darkMat));
+    brace.position.set(side * 2.3, 1.15, -1.5);
+    brace.rotation.z = side * 1.15;
+    // Thruster pod fairing tying each nozzle into the hull flank.
+    const pod = add(new T.Mesh(new T.BoxGeometry(1.5, 1.15, 3.2), hullMat));
+    pod.position.set(side * 1.05, 1.05, -2.35);
+  }
+  // Tapered nose cone fused to the hull front.
+  const nose = add(new T.Mesh(new T.ConeGeometry(0.95, 2.6, 8), hullMat));
+  nose.rotation.x = Math.PI / 2;
+  nose.scale.set(1.25, 1, 0.55);
+  nose.position.set(0, 1.02, 4.35);
+  // Cockpit rim rails around the seat.
+  for (const side of [-1, 1]) {
+    const rail = add(new T.Mesh(new T.BoxGeometry(0.22, 0.5, 3.1), whiteMat));
+    rail.position.set(side * 0.98, 1.95, -0.55);
+  }
+
+  // Upright solar sail behind the seat, on a mast post fused to the deck.
+  const mast = add(new T.Mesh(new T.CylinderGeometry(0.17, 0.22, 3.6, 10), darkMat));
+  mast.position.set(0, 3.1, -2.62);
+  mast.rotation.x = 0.14;
   const sail = add(new T.Mesh(new T.BoxGeometry(0.14, 3.1, 2.3), panelMat));
   sail.position.set(0, 3.6, -2.5);
   sail.rotation.x = 0.14;

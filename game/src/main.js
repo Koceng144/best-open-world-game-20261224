@@ -99,6 +99,7 @@ function setRelayVisual(i) {
   const relay = relays[i];
   relay.beam.visible = true;
   relay.beamCore.visible = true;
+  relay.beamGlow.visible = true;
   relay.beacon.visible = false;
   relay.feed.material.color.set(0xffd34d);
   relay.screen.material.color.set(0xfacc15);
@@ -210,7 +211,7 @@ function stageShot(name) {
     activate(['arch', 'wreck']);
     player.x = 74; player.z = 152; player.heading = -0.5;
     skiffState.x = 84; skiffState.z = 143; skiffState.heading = -0.62;
-    rig.pin(new T.Vector3(104, 14.5, 186), new T.Vector3(-6, 29, -60));
+    rig.pin(new T.Vector3(97, 11.5, 174), new T.Vector3(-4, 27, -55));
     hud.discovery(LANDMARKS[2]);
   } else if (name === 'drive') {
     activate(['arch', 'wreck']);
@@ -222,14 +223,14 @@ function stageShot(name) {
       wake.emit(skiffState.x - Math.sin(skiffState.heading) * (7 + i * 1.5),
         0.5, skiffState.z - Math.cos(skiffState.heading) * (7 + i * 1.5), 3.6);
     }
-    rig.pin(new T.Vector3(114, 9.5, 56), new T.Vector3(210, 15, -84));
+    rig.pin(new T.Vector3(127, 8, 45), new T.Vector3(218, 17, -92));
     hud.toast('SALT-SKIFF BOOST — FLAT SALT, FULL SUN', 30);
   } else if (name === 'relay') {
     activate(['arch', 'wreck', 'brine']);
     const lm = LANDMARKS[2];
     player.x = lm.x - 15; player.z = lm.z + 13; player.heading = 1.9;
     skiffState.x = lm.x - 24; skiffState.z = lm.z + 20; skiffState.heading = 2.2;
-    rig.pin(new T.Vector3(lm.x + 20, 16, lm.z + 64), new T.Vector3(lm.x - 32, 32, lm.z - 32));
+    rig.pin(new T.Vector3(lm.x + 3, 13, lm.z + 56), new T.Vector3(lm.x - 40, 26, lm.z - 50));
     hud.toast('BRINE BASIN ALIGNED · 3/6', 30);
     hud.discovery(lm);
   } else if (name === 'map') {
@@ -292,7 +293,10 @@ function animate() {
   // Beams pulse; idle beacons breathe; the spire crown turns.
   relays.forEach((relay, i) => {
     if (state.relays[i]) {
-      relay.beam.material.opacity = 0.66 + Math.sin(elapsed * 3.4 + i) * 0.14;
+      relay.beam.material.opacity = 0.36 + Math.sin(elapsed * 3.4 + i) * 0.08;
+      relay.beamCore.material.opacity = 0.88 + Math.sin(elapsed * 4.1 + i) * 0.1;
+      const gs = 18 + Math.sin(elapsed * 3.4 + i) * 2.4;
+      relay.beamGlow.scale.set(gs, gs, 1);
       relay.dishPivot.rotation.y += Math.sin(elapsed * 0.7 + i) * 0.0004;
     } else {
       relay.beacon.material.opacity = 0.2 + Math.sin(elapsed * 2.2 + i * 1.3) * 0.12;
