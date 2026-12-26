@@ -114,11 +114,11 @@ export function buildSky(scene) {
   // Layered soft cloud clusters: bright warm tops, golden-lit undersides,
   // three opacity tiers so nearer banks read denser than far wisps.
   const clouds = new T.Group();
-  const topMats = [0.96, 0.85, 0.68].map((o) => new T.MeshLambertMaterial({
+  const topMats = [0.82, 0.7, 0.55].map((o) => new T.MeshLambertMaterial({
     color: 0xfff6e6, emissive: 0xffe3bb, emissiveIntensity: 0.55,
     flatShading: true, transparent: true, opacity: o,
   }));
-  const underMats = [0.9, 0.78, 0.6].map((o) => new T.MeshLambertMaterial({
+  const underMats = [0.72, 0.6, 0.48].map((o) => new T.MeshLambertMaterial({
     color: 0xf7c489, emissive: 0xe88f4a, emissiveIntensity: 0.5,
     flatShading: true, transparent: true, opacity: o,
   }));
@@ -134,23 +134,23 @@ export function buildSky(scene) {
       const p = new T.Mesh(puff, topMats[tier]);
       // Wide, flat banks: long horizontal spread, shallow verticals, so a
       // cluster never stacks into a mushroom cap on a stem.
-      p.scale.set(s * 2.1, s * 0.42, s * 1.05);
-      p.position.set(j * 34 - n * 17 + rnd() * 14, 2 + rnd() * 4, rnd() * 20 - 10);
+      p.scale.set(s * 2.6, s * 0.2, s * 1.05);
+      p.position.set(j * 40 - n * 20 + rnd() * 16, 1 + rnd() * 2.5, rnd() * 20 - 10);
       cloud.add(p);
       // Warm underside shelf, same footprint as the top, tucked just
       // beneath it — a lit rim, never a dangling stem.
       if (j % 2 === 0) {
         const u = new T.Mesh(puff, underMats[tier]);
-        u.scale.set(s * 2.0, s * 0.3, s * 1.0);
-        u.position.set(p.position.x + 3, p.position.y - s * 0.34, p.position.z);
+        u.scale.set(s * 2.5, s * 0.14, s * 1.0);
+        u.position.set(p.position.x + 3, p.position.y - s * 0.18, p.position.z);
         cloud.add(u);
       }
     }
-    const a = rnd() * Math.PI * 2, r = 620 + rnd() * 620;
-    cloud.position.set(Math.cos(a) * r, 300 + rnd() * 190, Math.sin(a) * r);
+    const a = rnd() * Math.PI * 2, r = 950 + rnd() * 550;
+    cloud.position.set(Math.cos(a) * r, 430 + rnd() * 240, Math.sin(a) * r);
     cloud.rotation.y = rnd() * Math.PI;
-    const cs = 0.62 + rnd() * 0.8;
-    cloud.scale.set(cs, cs * (0.8 + rnd() * 0.4), cs);
+    const cs = 0.85 + rnd() * 0.9;
+    cloud.scale.set(cs, cs * 0.55, cs);
     clouds.add(cloud);
   }
   scene.add(clouds);

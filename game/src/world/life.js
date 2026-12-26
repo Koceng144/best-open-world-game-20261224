@@ -43,8 +43,8 @@ function nameplate(name) {
   const sprite = new T.Sprite(new T.SpriteMaterial({
     map: tex, transparent: true, depthWrite: false,
   }));
-  sprite.scale.set(3.7, 1.04, 1);
-  sprite.position.y = 5.35;
+  sprite.scale.set(2.35, 0.66, 1);
+  sprite.position.y = 5.05;
   return sprite;
 }
 

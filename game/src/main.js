@@ -227,11 +227,11 @@ function stageShot(name) {
     activate(['arch', 'wreck', 'brine']);
     life.presetCrystals(7);
     state.poolsCharted.add(0); state.poolsCharted.add(4);
-    // Hero three-quarter to camera, skiff side-profile beside him, both
-    // whole and clear of bench/rail; MIRA/TOMAS/INES read in midground.
-    player.x = 64; player.z = 204; player.heading = 2.25;
-    skiffState.x = 75; skiffState.z = 197; skiffState.heading = 0.9;
-    rig.pin(new T.Vector3(84, 5.5, 224), new T.Vector3(-8, 38, -50));
+    // Hero whole in right foreground three-quarter to camera, skiff raised
+    // on salt beside dock with full hull profile; NPCs read in midground.
+    player.x = 63; player.z = 207; player.heading = 2.65;
+    skiffState.x = 75; skiffState.z = 198; skiffState.heading = 1.15;
+    rig.pin(new T.Vector3(93, 7, 233), new T.Vector3(-4, 32, -46));
     hud.discovery({ name: 'Outpost Plaza', coord: 'TRESTLE BRIDGE · BRINE BASIN' });
     hud.toast('OUTPOST PLAZA · 3/6 ALIGNED', 30);
   } else if (name === 'drive') {
