@@ -47,12 +47,26 @@ export function drawChart(ctx, w, h, player, opts = {}) {
     ctx.closePath();
   };
   for (const m of MESAS) {
+    // Wobbly elevation contours ringing the mesa foot (survey style).
+    for (const [f, alpha] of [[1.42, 0.32], [1.24, 0.45], [1.08, 0.6]]) {
+      mesaPoly(m, f, 0.3 + f);
+      ctx.strokeStyle = `rgba(150,84,40,${alpha})`;
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+    }
     ctx.fillStyle = 'rgba(194,94,51,0.85)';
     mesaPoly(m, 0.92, 0.3);
     ctx.fill();
     ctx.strokeStyle = 'rgba(120,48,20,0.95)';
     ctx.lineWidth = big ? 2 : 1.4;
     ctx.stroke();
+    // Inner contour steps climbing to the mesa top.
+    for (const f of [0.74, 0.38]) {
+      mesaPoly(m, f, 1.15 + f);
+      ctx.strokeStyle = 'rgba(120,48,20,0.55)';
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+    }
     ctx.fillStyle = 'rgba(224,162,102,0.75)';
     mesaPoly(m, 0.52, 1.15);
     ctx.fill();
@@ -61,14 +75,36 @@ export function drawChart(ctx, w, h, player, opts = {}) {
     ctx.stroke();
   }
 
-  // Brine pools.
+  // Brine pools with wobbly shore contours stepping out onto the salt.
+  const shorePath = (p, f, seed) => {
+    ctx.beginPath();
+    for (let i = 0; i <= 36; i++) {
+      const a = (i / 36) * Math.PI * 2;
+      const wob = f * (1 + Math.sin(a * 3 + seed) * 0.045 + Math.sin(a * 5 + seed * 2) * 0.03);
+      const lx = Math.cos(a) * p.rx * wob, lz = Math.sin(a) * p.rz * wob;
+      const ca = Math.cos(-p.rot), sa = Math.sin(-p.rot);
+      const px = X(p.x) + (lx * ca - lz * sa) * scale;
+      const py = Y(p.z) + (lx * sa + lz * ca) * scale;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+  };
   for (const p of POOLS) {
+    for (const [f, alpha] of [[1.34, 0.3], [1.17, 0.5]]) {
+      shorePath(p, f, p.x * 0.13 + f * 7);
+      ctx.strokeStyle = `rgba(15,118,110,${alpha})`;
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+    }
     ctx.fillStyle = '#14b8a6';
     ctx.beginPath();
     ctx.ellipse(X(p.x), Y(p.z), p.rx * scale, p.rz * scale, -p.rot, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = '#0f766e';
     ctx.lineWidth = 1.4;
+    ctx.stroke();
+    shorePath(p, 0.72, p.z * 0.11);
+    ctx.strokeStyle = 'rgba(6,78,59,0.45)';
     ctx.stroke();
   }
 
@@ -86,6 +122,73 @@ export function drawChart(ctx, w, h, player, opts = {}) {
     ctx.beginPath(); ctx.moveTo(X(a.x), Y(a.z)); ctx.lineTo(X(b.x), Y(b.z)); ctx.stroke();
   }
   ctx.setLineDash([]);
+
+  // Trestle bridge: twin deck lines with cross-tie ticks, (58,158)->(-2,28).
+  {
+    const ax = X(58), ay = Y(158), bx = X(-2), by = Y(28);
+    const dx = bx - ax, dy = by - ay;
+    const len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len;
+    const nx = -uy, ny = ux; // deck normal
+    const half = big ? 4.2 : 2.8;
+    ctx.strokeStyle = '#6b4423';
+    ctx.lineWidth = big ? 2.6 : 1.8;
+    for (const sgn of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(ax + nx * half * sgn, ay + ny * half * sgn);
+      ctx.lineTo(bx + nx * half * sgn, by + ny * half * sgn);
+      ctx.stroke();
+    }
+    ctx.lineWidth = big ? 2 : 1.4;
+    const ties = Math.floor(len / (big ? 13 : 9));
+    for (let i = 0; i <= ties; i++) {
+      const t = i / ties, px = ax + dx * t, py = ay + dy * t;
+      ctx.beginPath();
+      ctx.moveTo(px - nx * (half + 2.4), py - ny * (half + 2.4));
+      ctx.lineTo(px + nx * (half + 2.4), py + ny * (half + 2.4));
+      ctx.stroke();
+    }
+    if (big) {
+      ctx.save();
+      ctx.translate((ax + bx) / 2 - nx * 20, (ay + by) / 2 - ny * 20);
+      let ang = Math.atan2(dy, dx);
+      if (ang > Math.PI / 2 || ang < -Math.PI / 2) ang += Math.PI;
+      ctx.rotate(ang);
+      ctx.font = '900 15px "Trebuchet MS", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.strokeStyle = 'rgba(253,246,224,0.96)';
+      ctx.lineWidth = 6; ctx.lineJoin = 'round';
+      ctx.strokeText('TRESTLE BRIDGE', 0, 0);
+      ctx.fillStyle = '#6b4423';
+      ctx.fillText('TRESTLE BRIDGE', 0, 0);
+      ctx.restore();
+    }
+  }
+
+  // Outpost plaza at (30,182): ringed plaza icon with a gold block centre.
+  {
+    const ox = X(30), oy = Y(182), r = big ? 13 : 8.5;
+    ctx.fillStyle = '#fff7dd';
+    ctx.strokeStyle = '#92400e';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(ox, oy, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(ox, oy, r * 0.62, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(146,64,14,0.6)'; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.fillStyle = '#f59e0b';
+    ctx.save();
+    ctx.translate(ox, oy); ctx.rotate(Math.PI / 4);
+    const q = r * 0.42;
+    ctx.fillRect(-q, -q, q * 2, q * 2);
+    ctx.restore();
+    if (big) {
+      ctx.font = '900 16px "Trebuchet MS", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.strokeStyle = 'rgba(253,246,224,0.96)';
+      ctx.lineWidth = 6; ctx.lineJoin = 'round';
+      ctx.strokeText('OUTPOST PLAZA', ox, oy + r + 20);
+      ctx.fillStyle = '#92400e';
+      ctx.fillText('OUTPOST PLAZA', ox, oy + r + 20);
+    }
+  }
 
   // Golden beams from aligned relays to the spire.
   LANDMARKS.forEach((lm, i) => {
@@ -136,6 +239,16 @@ export function drawChart(ctx, w, h, player, opts = {}) {
       const off = { brine: [64, -4], pillars: [0, 34], quarry: [-10, -24], mast: [8, -24] }[lm.id] || [0, -22];
       ctx.strokeText(label, x + off[0], y + off[1]);
       ctx.fillText(label, x + off[0], y + off[1]);
+      // District sub-labels: the salvage sprawl around the wreck and the
+      // waystation camped under the arch.
+      const district = { wreck: 'SALVAGE YARD', arch: 'WAYSTATION' }[lm.id];
+      if (district) {
+        ctx.font = '800 13.5px "Trebuchet MS", sans-serif';
+        ctx.lineWidth = 5;
+        ctx.strokeText(district, x, y + r + 20);
+        ctx.fillStyle = '#8a5a12';
+        ctx.fillText(district, x, y + r + 20);
+      }
     }
   });
 

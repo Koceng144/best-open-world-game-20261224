@@ -7,11 +7,14 @@
 An original open-world game for the make.fun bounty
 [best-open-world-game-20261224-0000](https://make.fun/bounty/best-open-world-game-20261224-0000).
 
-Cross a bright hexagonal salt pan on foot or by solar salt-skiff. Six solar
-relay dishes stand at six landmarks — Canyon Arch, Freighter Wreck, Brine
-Basin, Twin Pillars, Quarry Terrace and Signal Mast. Align each dish at its
-console and its golden beam fires across the flats to the Helios Glass Spire.
-Align all six and the spire wakes in a pillar of light.
+Cross a golden-hour hexagonal salt pan on foot or by solar salt-skiff: real
+salt hills, rippling turquoise brine basins, an elevated railway trestle
+bridge, a living Outpost Plaza with surveyors, turbines and canopy tents, a
+freighter salvage yard and a canyon waystation. Six solar relay dishes stand
+at six landmarks — Canyon Arch, Freighter Wreck, Brine Basin, Twin Pillars,
+Quarry Terrace and Signal Mast. Align each dish at its console and its thick
+golden beam fires across the flats to the buttressed Helios Glass Spire
+megastructure. Align all six and the spire wakes in a pillar of light.
 
 ## Play
 
@@ -27,10 +30,10 @@ and the route to the next relay.
 
 ## Structure
 
-- `game/src/world/` — sky, hexagonal salt terrain, landmarks, props
+- `game/src/world/` — golden-hour sky, heightfield salt terrain, landmarks, districts, props
 - `game/src/player/` — explorer character, salt-skiff, camera rig
 - `game/src/gameplay/` — world state, rail routes, procedural audio
-- `game/src/ui/` — HUD, minimap, fullscreen world map
+- `game/src/ui/` — HUD with compass strip, minimap, topographic fullscreen world map
 - `game/vendor/three.min.js` — vendored Three.js (MIT)
 - `main.ts` + `vendor/makefun-game.ts` — make.fun hand-in program
 

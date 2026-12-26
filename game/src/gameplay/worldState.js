@@ -43,6 +43,14 @@ export const MESAS = [
   { x: 188, z: -386, r: 84, h: 46, s: 0.76 },
 ];
 
+// Built districts dressing the pan (districts.js reads these anchors).
+export const DISTRICTS = {
+  outpost: { x: 30, z: 182 },                              // Outpost Plaza
+  bridge: { from: { x: 58, z: 158 }, to: { x: -2, z: 28 }, deckY: 7 },
+  salvage: { x: 260, z: -140 },                            // freighter salvage yard
+  waystation: { x: -238, z: -168 },                        // canyon arch terrace
+};
+
 // Brutalist ruins and survey props that dress the empty pan.
 export const RUINS = [
   { x: 148, z: 196, rot: 0.6 }, { x: -176, z: -64, rot: -0.4 },

@@ -7,7 +7,8 @@ import { LANDMARKS, WORLD, activateRelay, relayCount, state } from './gameplay/w
 import { buildRoutes } from './gameplay/routes.js';
 import { discoverPing, finaleChord, relayChime, startAudio, updateAudio } from './gameplay/audio.js';
 import { buildSky } from './world/sky.js';
-import { buildTerrain, surfaceAt } from './world/terrain.js';
+import { buildTerrain, heightAt, surfaceAt } from './world/terrain.js';
+import { buildDistricts } from './world/districts.js';
 import { buildLandmarks, buildSpire } from './world/landmarks.js';
 import { buildProps } from './world/props.js';
 import { animateCharacter, buildCharacter } from './player/character.js';
@@ -26,17 +27,20 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = T.PCFSoftShadowMap;
 renderer.outputColorSpace = T.SRGBColorSpace;
 renderer.toneMapping = T.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.12;
+renderer.toneMappingExposure = 1.18;
 addEventListener('resize', () => renderer.setSize(innerWidth, innerHeight));
 
 const scene = new T.Scene();
 const sky = buildSky(scene);
-scene.add(buildTerrain());
+const terrain = buildTerrain();
+scene.add(terrain);
 const spire = buildSpire();
 scene.add(spire.group);
 const { group: landmarkGroup, relays } = buildLandmarks(spire.tip);
 scene.add(landmarkGroup);
 scene.add(buildRoutes());
+const districts = buildDistricts();
+scene.add(districts.group);
 const props = buildProps();
 scene.add(props.group);
 
@@ -208,36 +212,44 @@ function stageShot(name) {
     state.discovered.add(id);
   });
   if (name === 'cover') {
-    activate(['arch', 'wreck']);
-    player.x = 48; player.z = 162; player.heading = 1.85;
-    skiffState.x = 60; skiffState.z = 142; skiffState.heading = -0.62;
-    rig.pin(new T.Vector3(74, 9.5, 192), new T.Vector3(-2, 27, -55));
-    hud.discovery(LANDMARKS[2]);
-  } else if (name === 'drive') {
-    activate(['arch', 'wreck']);
-    state.mode = 'skiff';
-    skiffState.x = 172; skiffState.z = -6; skiffState.heading = 2.58; skiffState.speed = 30;
-    player.x = skiffState.x; player.z = skiffState.z; player.heading = skiffState.heading;
-    state.speedKmh = 108;
-    for (let i = 0; i < 46; i++) {
-      wake.emit(skiffState.x - Math.sin(skiffState.heading) * (7 + i * 1.5),
-        0.5, skiffState.z - Math.cos(skiffState.heading) * (7 + i * 1.5), 3.6);
-    }
-    rig.pin(new T.Vector3(148, 7.5, 20), new T.Vector3(240, 16, -130));
-    hud.toast('SALT-SKIFF BOOST — FLAT SALT, FULL SUN', 30);
-  } else if (name === 'relay') {
+    // Outpost Boardwalk golden hour: hero + skiff foreground, NPC/tents/
+    // turbines, brine + trestle bridge mid, spire megastructure with
+    // three thick gold beams, layered mountains behind.
     activate(['arch', 'wreck', 'brine']);
-    const lm = LANDMARKS[2];
-    player.x = lm.x - 15; player.z = lm.z + 13; player.heading = 1.9;
-    skiffState.x = lm.x - 24; skiffState.z = lm.z + 20; skiffState.heading = 2.2;
-    rig.pin(new T.Vector3(lm.x + 2, 14, lm.z + 68), new T.Vector3(lm.x - 42, 29, lm.z - 62));
-    hud.toast('BRINE BASIN ALIGNED · 3/6', 30);
+    player.x = 58; player.z = 200; player.heading = -2.85;
+    skiffState.x = 66; skiffState.z = 182; skiffState.heading = -2.55;
+    rig.pin(new T.Vector3(84, 8, 232), new T.Vector3(-16, 42, -80));
+    hud.discovery({ name: 'Outpost Plaza', coord: 'TRESTLE BRIDGE · BRINE BASIN' });
+    hud.toast('HELIOS FLATS — SIX SOLAR RELAYS · 3/6 ALIGNED', 30);
+  } else if (name === 'drive') {
+    // Boost beside the trestle bridge toward the Freighter Salvage Yard.
+    activate(['arch', 'brine', 'pillars']);
+    state.mode = 'skiff';
+    skiffState.x = 188; skiffState.z = -72; skiffState.heading = 2.28; skiffState.speed = 33;
+    player.x = skiffState.x; player.z = skiffState.z; player.heading = skiffState.heading;
+    state.speedKmh = 119;
+    for (let i = 0; i < 34; i++) {
+      wake.emit(skiffState.x - Math.sin(skiffState.heading) * (7 + i * 1.35) + Math.sin(i * 7.3) * 2.2,
+        0.6 + (i % 5) * 0.35, skiffState.z - Math.cos(skiffState.heading) * (7 + i * 1.35) + Math.cos(i * 5.1) * 2.2, 4.2);
+    }
+    rig.pin(new T.Vector3(156, 6.5, -30), new T.Vector3(252, 20, -142));
+    hud.toast('SALT-SKIFF BOOST — 119 KM/H TO THE SALVAGE YARD', 30);
+    hud.discovery(LANDMARKS[1]);
+  } else if (name === 'relay') {
+    // Canyon Arch Waystation platform beside the just-aligned dish,
+    // beam firing across the flats to the spire.
+    activate(['arch', 'wreck', 'brine']);
+    const lm = LANDMARKS[0];
+    player.x = lm.x + 11; player.z = lm.z + 15; player.heading = -2.2;
+    skiffState.x = lm.x + 36; skiffState.z = lm.z + 30; skiffState.heading = -2.4;
+    rig.pin(new T.Vector3(lm.x + 54, 14, lm.z + 60), new T.Vector3(lm.x - 26, 30, lm.z - 38));
+    hud.toast('CANYON ARCH ALIGNED · 3/6', 30);
     hud.discovery(lm);
   } else if (name === 'map') {
     activate(['arch', 'wreck', 'brine']);
-    player.x = 92; player.z = 132; player.heading = -0.6;
-    skiffState.x = 100; skiffState.z = 124; skiffState.heading = -0.6;
-    rig.pin(new T.Vector3(126, 20, 178), new T.Vector3(0, 34, -40));
+    player.x = 58; player.z = 200; player.heading = -2.85;
+    skiffState.x = 66; skiffState.z = 182; skiffState.heading = -2.55;
+    rig.pin(new T.Vector3(84, 8, 232), new T.Vector3(-16, 42, -80));
     worldMap.toggle(true);
   }
   if (name) {
@@ -270,17 +282,17 @@ function animate() {
   // Explorer + skiff transforms.
   const riding = state.mode === 'skiff';
   if (riding) {
-    explorer.group.position.set(skiffState.x, 2.55, skiffState.z);
+    explorer.group.position.set(skiffState.x, heightAt(skiffState.x, skiffState.z) + 2.55, skiffState.z);
     explorer.group.rotation.y = skiffState.heading;
   } else {
     const bobY = Math.abs(Math.sin(player.bob)) * 0.16;
-    explorer.group.position.set(player.x, bobY, player.z);
+    explorer.group.position.set(player.x, heightAt(player.x, player.z) + bobY, player.z);
     explorer.group.rotation.y = player.heading;
   }
   animateCharacter(explorer, elapsed, state.speedKmh / 3.6, riding);
 
   const hover = 0.55 + Math.sin(elapsed * 2.1) * 0.14;
-  skiff.group.position.set(skiffState.x, hover, skiffState.z);
+  skiff.group.position.set(skiffState.x, heightAt(skiffState.x, skiffState.z) + hover, skiffState.z);
   skiff.group.rotation.y = skiffState.heading;
   skiff.group.rotation.z = THREE.MathUtils.lerp(skiff.group.rotation.z, steer * 0.16, 0.08);
   skiff.group.rotation.x = THREE.MathUtils.lerp(
@@ -293,7 +305,7 @@ function animate() {
   // Beams pulse; idle beacons breathe; the spire crown turns.
   relays.forEach((relay, i) => {
     if (state.relays[i]) {
-      relay.beam.material.opacity = 0.34 + Math.sin(elapsed * 3.4 + i) * 0.06;
+      relay.beam.material.opacity = 0.40 + Math.sin(elapsed * 3.4 + i) * 0.05;
       relay.beamCore.material.opacity = 0.88 + Math.sin(elapsed * 4.1 + i) * 0.1;
       const gs = 7 + Math.sin(elapsed * 3.4 + i) * 1.0;
       relay.beamGlow.scale.set(gs, gs, 1);
@@ -309,12 +321,14 @@ function animate() {
   }
 
   // Wind-blown dust and clouds.
+  districts.update(elapsed, dt);
+  terrain.userData.waters.forEach((m) => { m.uniforms.uTime.value = elapsed; });
   props.dust.rotation.y = elapsed * 0.004;
   props.dust.position.x = Math.sin(elapsed * 0.05) * 9;
   sky.clouds.rotation.y = elapsed * 0.0016;
 
   // Shadow camera follows the action.
-  sky.sunLight.position.set(player.x + 260, 340, player.z + 180);
+  sky.sunLight.position.set(player.x + sky.sunDir.x * 420, sky.sunDir.y * 420 + 40, player.z + sky.sunDir.z * 420);
   sky.sunLight.target.position.set(player.x, 0, player.z);
 
   if (!rig.locked) {

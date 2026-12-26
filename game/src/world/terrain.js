@@ -1,10 +1,79 @@
-// terrain.js — the hexagonal salt pan, turquoise brine pools with crystal
-// rims, layered red mesas and the outer sand apron. The hex crust is a
-// procedural canvas texture so the ground sparkles with polygon plates.
+// terrain.js — the hexagonal salt pan as a real heightfield: gentle salt
+// hills with terraced outer shelves, true depressions under the turquoise
+// brine pools (animated shader water, stepped crystal rims), flattened
+// pads at the spire / outpost / relays, faceted red mesas and the outer
+// sand apron. heightAt(x,z) is the single ground-truth every builder and
+// (eventually) the player controller can sample.
 
-import { MESAS, POOLS, WORLD } from '../gameplay/worldState.js';
+import { DISTRICTS, LANDMARKS, MESAS, POOLS, WORLD } from '../gameplay/worldState.js';
 
 const T = window.THREE;
+
+const clamp01 = (v) => Math.min(1, Math.max(0, v));
+const smoothstep = (a, b, v) => {
+  const t = clamp01((v - a) / (b - a));
+  return t * t * (3 - 2 * t);
+};
+const lerp = (a, b, t) => a + (b - a) * t;
+
+// Normalised elliptical distance to a pool (1 = shoreline ellipse).
+// Same rotation convention as surfaceAt, so water, rim, depression and
+// gameplay surface all line up exactly.
+function poolQ(p, x, z) {
+  const dx = x - p.x, dz = z - p.z;
+  const c = Math.cos(p.rot), s = Math.sin(p.rot);
+  const lx = (dx * c + dz * s) / p.rx;
+  const lz = (-dx * s + dz * c) / p.rz;
+  return Math.hypot(lx, lz);
+}
+
+// Pads kept dead flat so structures, the explorer and the skiff sit true.
+const FLATTEN = [
+  { x: WORLD.spire.x, z: WORLD.spire.z, r: 75 },
+  { x: DISTRICTS.outpost.x, z: DISTRICTS.outpost.z, r: 70 },
+  { x: WORLD.spawn.x, z: WORLD.spawn.z, r: 46 },
+  ...LANDMARKS.map((lm) => ({ x: lm.x, z: lm.z, r: 55 })),
+];
+
+export function heightAt(x, z) {
+  // Gentle low-frequency salt hills, amp ~1.6 m.
+  let h = 1.6 * (
+    0.55 * Math.sin(x * 0.011 + 1.7) * Math.cos(z * 0.009 - 0.6)
+    + 0.3 * Math.sin((x + z) * 0.017 + 0.4)
+    + 0.15 * Math.sin(x * 0.045) * Math.sin(z * 0.04)
+  );
+  // Terraced shelves on the outer pan: quantise height in 0.55 m steps,
+  // blended in with distance from the spire.
+  const dSpire = Math.hypot(x - WORLD.spire.x, z - WORLD.spire.z);
+  const terrace = smoothstep(280, 430, dSpire) * 0.78;
+  if (terrace > 0) h = lerp(h, Math.round(h / 0.55) * 0.55, terrace);
+
+  // Brine basins: calm the hills near a pool, then carve a smooth
+  // depression 2.4 m deep inside the shoreline ellipse.
+  let depression = 0;
+  let nearestQ = Infinity;
+  for (const p of POOLS) {
+    const q = poolQ(p, x, z);
+    if (q < nearestQ) nearestQ = q;
+    if (q < 1.3) depression = Math.max(depression, smoothstep(1.25, 0.55, q));
+  }
+  h *= 1 - 0.85 * smoothstep(1.9, 1.15, nearestQ);
+  h -= 2.4 * depression;
+
+  // Flatten pads (spire plaza, outpost, spawn, each relay).
+  let mask = 1;
+  for (const f of FLATTEN) {
+    const d = Math.hypot(x - f.x, z - f.z);
+    if (d < f.r) mask = Math.min(mask, smoothstep(f.r * 0.55, f.r, d));
+  }
+  h *= mask;
+
+  // Settle to apron level at the heightfield edge so the pan meets the
+  // sand ring without a cliff or a poke-through.
+  const dOrigin = Math.hypot(x, z);
+  h = lerp(h, -0.25, smoothstep(470, 545, dOrigin));
+  return h;
+}
 
 function saltTexture() {
   const S = 512;
@@ -50,6 +119,7 @@ function saltTexture() {
   tex.wrapS = tex.wrapT = T.RepeatWrapping;
   tex.repeat.set(46, 46);
   tex.anisotropy = 8;
+  tex.colorSpace = T.SRGBColorSpace;
   return tex;
 }
 
@@ -82,8 +152,9 @@ function buildMesa(m, mesaMat, footMat) {
     return new T.Vector3(
       Math.cos(a) * r + lean * m.r * ring.t, y, Math.sin(a) * r * m.s);
   };
-  const low = new T.Color(0x8a3d1e), mid = new T.Color(0xc25e33),
-    high = new T.Color(0xe6b07a), cap = new T.Color(0xefdcb4);
+  // Warmer golden-hour strata.
+  const low = new T.Color(0x96431f), mid = new T.Color(0xd06a36),
+    high = new T.Color(0xf0bc82), cap = new T.Color(0xf6e3ba);
   const faceCol = (t, i, ringIdx) => {
     const c = t < 0.55
       ? low.clone().lerp(mid, t / 0.55)
@@ -137,61 +208,150 @@ function buildMesa(m, mesaMat, footMat) {
   return mesa;
 }
 
+// Animated brine shader: turquoise depth gradient, fake ripple normals as
+// moving interference bands, warm sun-glint stripes, soft shoreline fade.
+function brineMaterial() {
+  return new T.ShaderMaterial({
+    transparent: true, depthWrite: false, fog: false,
+    uniforms: { uTime: { value: 0 } },
+    vertexShader: [
+      'varying vec2 vUv;',
+      'void main(){ vUv = uv;',
+      ' gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    ].join('\n'),
+    fragmentShader: [
+      'varying vec2 vUv; uniform float uTime;',
+      'void main(){',
+      ' vec2 c = vUv - 0.5;',
+      ' float r = length(c) * 2.0;',
+      ' float ripple = sin(vUv.x * 90.0 + uTime * 1.7 + sin(vUv.y * 70.0 - uTime * 1.3) * 2.2)',
+      '              * sin(vUv.y * 80.0 - uTime * 1.1 + sin(vUv.x * 60.0 + uTime) * 1.8);',
+      ' vec3 deep = vec3(0.02, 0.42, 0.48);',
+      ' vec3 shallow = vec3(0.10, 0.85, 0.78);',
+      ' vec3 col = mix(deep, shallow, smoothstep(0.15, 1.0, r) * 0.75 + ripple * 0.12);',
+      // Sun glint: sharp warm stripes raking across the surface.
+      ' float glint = pow(0.5 + 0.5 * sin((vUv.x * 1.4 + vUv.y) * 160.0',
+      '               + uTime * 2.3 + ripple * 6.0), 10.0);',
+      ' col += vec3(1.0, 0.72, 0.42) * glint * 0.4;',
+      ' float alpha = 0.86 * smoothstep(1.0, 0.9, r);',
+      ' gl_FragColor = vec4(col, alpha); }',
+    ].join('\n'),
+  });
+}
+
 export function buildTerrain() {
   const group = new T.Group();
 
-  const pan = new T.Mesh(
-    new T.CircleGeometry(WORLD.radius + 90, 72),
-    new T.MeshStandardMaterial({ map: saltTexture(), roughness: 0.62, metalness: 0.04 }),
-  );
-  pan.rotation.x = -Math.PI / 2;
+  // Heightfield pan: 1100 m plane, ~7.3 m vertex spacing, displaced by
+  // heightAt and tinted per-vertex (warm lows, white highs, damp teal
+  // shoreline ring, dark teal basin floor) under the hex salt texture.
+  const SIZE = 1100, SEG = 150;
+  const geo = new T.PlaneGeometry(SIZE, SIZE, SEG, SEG);
+  geo.rotateX(-Math.PI / 2);
+  const posAttr = geo.attributes.position;
+  const colors = new Float32Array(posAttr.count * 3);
+  const warmLow = new T.Color(0.94, 0.83, 0.65);
+  const whiteHigh = new T.Color(1.0, 0.99, 0.95);
+  const damp = new T.Color(0.42, 0.74, 0.68);
+  const basinFloor = new T.Color(0.3, 0.62, 0.6);
+  const tmp = new T.Color();
+  for (let i = 0; i < posAttr.count; i++) {
+    const x = posAttr.getX(i), z = posAttr.getZ(i);
+    const h = heightAt(x, z);
+    posAttr.setY(i, h);
+    tmp.copy(warmLow).lerp(whiteHigh, clamp01((h + 0.6) / 2.0));
+    let nearestQ = Infinity;
+    for (const p of POOLS) nearestQ = Math.min(nearestQ, poolQ(p, x, z));
+    if (nearestQ < 1.6) {
+      // Damp teal ring hugging the shoreline, dark floor under the water.
+      const ring = Math.exp(-Math.pow((nearestQ - 1.1) / 0.17, 2));
+      tmp.lerp(damp, ring * 0.65);
+      tmp.lerp(basinFloor, smoothstep(0.98, 0.55, nearestQ) * 0.8);
+    }
+    colors[i * 3] = tmp.r; colors[i * 3 + 1] = tmp.g; colors[i * 3 + 2] = tmp.b;
+  }
+  geo.setAttribute('color', new T.BufferAttribute(colors, 3));
+  geo.computeVertexNormals();
+  const pan = new T.Mesh(geo, new T.MeshStandardMaterial({
+    map: saltTexture(), vertexColors: true, roughness: 0.62, metalness: 0.04,
+  }));
   pan.receiveShadow = true;
   group.add(pan);
 
-  // Warm sand apron beyond the crust, running to the mesa feet.
+  // Warm sand apron beyond the heightfield, running to the ridge feet.
   const apron = new T.Mesh(
-    new T.RingGeometry(WORLD.radius + 70, 1500, 72),
-    new T.MeshStandardMaterial({ color: 0xe6c493, roughness: 1 }),
+    new T.RingGeometry(520, 1500, 72),
+    new T.MeshStandardMaterial({ color: 0xe8c48f, roughness: 1 }),
   );
   apron.rotation.x = -Math.PI / 2;
-  apron.position.y = -0.25;
+  apron.position.y = -0.32;
   apron.receiveShadow = true;
   group.add(apron);
 
-  // Brine pools: glossy teal ellipse, white crystal rim, darker deep centre.
-  const brineMat = new T.MeshStandardMaterial({
-    color: 0x12b5a5, roughness: 0.12, metalness: 0.25,
-    emissive: 0x065f5c, emissiveIntensity: 0.35,
-  });
-  const deepMat = new T.MeshStandardMaterial({ color: 0x0b7d8c, roughness: 0.1, metalness: 0.3 });
-  const rimMat = new T.MeshStandardMaterial({ color: 0xfffdf2, roughness: 0.85, flatShading: true });
+  // Brine pools: shader water sunk in the depression, three stepped white
+  // crystal terrace rings descending to the shoreline, crystal bumps on
+  // the rim only — never spikes in the water.
+  const rimMats = [0xfffdf2, 0xfdf6e0, 0xf7ecd2].map((c) => new T.MeshStandardMaterial({
+    color: c, roughness: 0.85, flatShading: true,
+    emissive: 0x8a7a55, emissiveIntensity: 0.12,
+  }));
+  const waters = [];
+  let seed = 999;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   for (const p of POOLS) {
     const pool = new T.Group();
-    const rim = new T.Mesh(new T.CircleGeometry(1.09, 44), rimMat);
-    rim.rotation.x = -Math.PI / 2; rim.position.y = 0.1; rim.receiveShadow = true;
-    const water = new T.Mesh(new T.CircleGeometry(1, 44), brineMat);
-    water.rotation.x = -Math.PI / 2; water.position.y = 0.22; water.receiveShadow = true;
-    const deep = new T.Mesh(new T.CircleGeometry(0.58, 36), deepMat);
-    deep.rotation.x = -Math.PI / 2; deep.position.y = 0.3;
-    const saltRing = new T.Mesh(new T.RingGeometry(1.01, 1.17, 48),
-      new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, emissive: 0x8a7a55, emissiveIntensity: 0.18, side: T.DoubleSide }));
-    saltRing.rotation.x = -Math.PI / 2; saltRing.position.y = 0.16; saltRing.receiveShadow = true;
-    pool.add(rim, saltRing, water, deep);
-    // Low salt-crust bumps hugging the outer rim — never spikes in the water.
-    for (let i = 0; i < 16; i++) {
-      const a = (i / 16) * Math.PI * 2 + p.x;
-      const bump = new T.Mesh(new T.DodecahedronGeometry(0.5, 0), rimMat);
-      bump.scale.set(0.06, 0.75, 0.09);
-      bump.position.set(Math.cos(a) * 1.1, 0.18, Math.sin(a) * 1.1);
-      bump.rotation.y = a;
+    pool.position.set(p.x, 0, p.z);
+    pool.rotation.y = -p.rot; // matches poolQ / surfaceAt convention
+    // Stepped terraces: nested elliptical discs, tops descending inward.
+    const steps = [
+      { inner: 1.12, outer: 1.26, top: 0.34 },
+      { inner: 1.02, outer: 1.13, top: 0.08 },
+      { inner: 0.94, outer: 1.03, top: -0.22 },
+    ];
+    steps.forEach((st, i) => {
+      const ring = new T.Mesh(new T.RingGeometry(st.inner, st.outer, 56), rimMats[i]);
+      ring.rotation.x = -Math.PI / 2;
+      ring.scale.set(p.rx, p.rz, 1);
+      ring.position.y = st.top;
+      ring.receiveShadow = true;
+      pool.add(ring);
+      const wall = new T.Mesh(
+        new T.CylinderGeometry(st.outer, st.outer, 0.55, 56, 1, true), rimMats[i]);
+      wall.scale.set(p.rx, 1, p.rz);
+      wall.position.y = st.top - 0.27;
+      pool.add(wall);
+    });
+    // Water just below the innermost rim step.
+    const mat = brineMaterial();
+    waters.push(mat);
+    const water = new T.Mesh(new T.CircleGeometry(1, 56), mat);
+    water.rotation.x = -Math.PI / 2;
+    water.scale.set(p.rx * 0.97, p.rz * 0.97, 1);
+    water.position.y = -0.55;
+    water.renderOrder = 2;
+    // Self-animating even before main.js wires the uniform each frame.
+    water.onBeforeRender = () => { mat.uniforms.uTime.value = performance.now() / 1000; };
+    pool.add(water);
+    // Crystal bumps clustered on the two outer rim steps.
+    for (let i = 0; i < 26; i++) {
+      const a = (i / 26) * Math.PI * 2 + rnd() * 0.2;
+      const outer = i % 2 === 0;
+      const q = outer ? 1.17 : 1.06;
+      const s = 0.45 + rnd() * 0.75;
+      const bump = new T.Mesh(new T.DodecahedronGeometry(s, 0), rimMats[outer ? 0 : 1]);
+      bump.scale.y = 0.72;
+      bump.position.set(
+        Math.cos(a) * p.rx * q,
+        (outer ? 0.34 : 0.08) + s * 0.3,
+        Math.sin(a) * p.rz * q,
+      );
+      bump.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3);
       bump.castShadow = true; bump.receiveShadow = true;
       pool.add(bump);
     }
-    pool.scale.set(p.rx, 1, p.rz);
-    pool.position.set(p.x, 0, p.z);
-    pool.rotation.y = p.rot;
     group.add(pool);
   }
+  group.userData.waters = waters;
 
   // Faceted asymmetric mesas: one noise-displaced cliff mesh per butte with
   // uneven ledges, a rocky talus skirt and a warm terracotta height gradient
@@ -199,7 +359,7 @@ export function buildTerrain() {
   const mesaMat = new T.MeshStandardMaterial({
     vertexColors: true, roughness: 0.97, flatShading: true,
   });
-  const footMat = new T.MeshStandardMaterial({ color: 0xa8542e, roughness: 1, flatShading: true });
+  const footMat = new T.MeshStandardMaterial({ color: 0xb05a30, roughness: 1, flatShading: true });
   for (const m of MESAS) group.add(buildMesa(m, mesaMat, footMat));
   return group;
 }

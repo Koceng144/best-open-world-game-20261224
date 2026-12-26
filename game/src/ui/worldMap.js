@@ -53,11 +53,11 @@ export function buildWorldMap(player) {
     });
 
     // Legend, bottom-right.
-    const lx = w - 322, ly2 = h - 172;
+    const lx = w - 322, ly2 = h - 212;
     ctx.fillStyle = 'rgba(255,252,240,0.94)';
     ctx.strokeStyle = '#21303a';
-    ctx.fillRect(lx, ly2, 300, 150);
-    ctx.strokeRect(lx, ly2, 300, 150);
+    ctx.fillRect(lx, ly2, 300, 190);
+    ctx.strokeRect(lx, ly2, 300, 190);
     ctx.fillStyle = '#17303e';
     ctx.font = '900 17px "Trebuchet MS", sans-serif';
     ctx.fillText('LEGEND', lx + 18, ly2 + 30);
@@ -67,9 +67,11 @@ export function buildWorldMap(player) {
       ['#8a5a38', 'survey railway ring'],
       ['#dc2626', 'route to next relay'],
       ['#f59e0b', 'aligned relay beam'],
+      ['#6b4423', 'trestle bridge crossing'],
+      ['#f59e0b', 'outpost plaza'],
     ];
     rows.forEach(([col, label], i) => {
-      const y = ly2 + 56 + i * 20;
+      const y = ly2 + 54 + i * 19;
       ctx.fillStyle = col;
       ctx.fillRect(lx + 18, y - 9, 26, 11);
       ctx.fillStyle = '#334155';
