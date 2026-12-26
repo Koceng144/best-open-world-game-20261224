@@ -133,8 +133,9 @@ export function drawChart(ctx, w, h, player, opts = {}) {
       ctx.lineWidth = 7;
       ctx.lineJoin = 'round';
       const label = lm.name.toUpperCase();
-      ctx.strokeText(label, x, y - r - 9);
-      ctx.fillText(label, x, y - r - 9);
+      const off = { brine: [64, -4], pillars: [0, 34], quarry: [-10, -24], mast: [8, -24] }[lm.id] || [0, -22];
+      ctx.strokeText(label, x + off[0], y + off[1]);
+      ctx.fillText(label, x + off[0], y + off[1]);
     }
   });
 

@@ -209,28 +209,28 @@ function stageShot(name) {
   });
   if (name === 'cover') {
     activate(['arch', 'wreck']);
-    player.x = 74; player.z = 152; player.heading = -0.5;
-    skiffState.x = 84; skiffState.z = 143; skiffState.heading = -0.62;
-    rig.pin(new T.Vector3(97, 11.5, 174), new T.Vector3(-4, 27, -55));
+    player.x = 48; player.z = 162; player.heading = 1.85;
+    skiffState.x = 60; skiffState.z = 142; skiffState.heading = -0.62;
+    rig.pin(new T.Vector3(74, 9.5, 192), new T.Vector3(-2, 27, -55));
     hud.discovery(LANDMARKS[2]);
   } else if (name === 'drive') {
     activate(['arch', 'wreck']);
     state.mode = 'skiff';
-    skiffState.x = 150; skiffState.z = 22; skiffState.heading = 2.58; skiffState.speed = 30;
+    skiffState.x = 172; skiffState.z = -6; skiffState.heading = 2.58; skiffState.speed = 30;
     player.x = skiffState.x; player.z = skiffState.z; player.heading = skiffState.heading;
     state.speedKmh = 108;
     for (let i = 0; i < 46; i++) {
       wake.emit(skiffState.x - Math.sin(skiffState.heading) * (7 + i * 1.5),
         0.5, skiffState.z - Math.cos(skiffState.heading) * (7 + i * 1.5), 3.6);
     }
-    rig.pin(new T.Vector3(127, 8, 45), new T.Vector3(218, 17, -92));
+    rig.pin(new T.Vector3(148, 7.5, 20), new T.Vector3(240, 16, -130));
     hud.toast('SALT-SKIFF BOOST — FLAT SALT, FULL SUN', 30);
   } else if (name === 'relay') {
     activate(['arch', 'wreck', 'brine']);
     const lm = LANDMARKS[2];
     player.x = lm.x - 15; player.z = lm.z + 13; player.heading = 1.9;
     skiffState.x = lm.x - 24; skiffState.z = lm.z + 20; skiffState.heading = 2.2;
-    rig.pin(new T.Vector3(lm.x + 3, 13, lm.z + 56), new T.Vector3(lm.x - 40, 26, lm.z - 50));
+    rig.pin(new T.Vector3(lm.x + 2, 14, lm.z + 68), new T.Vector3(lm.x - 42, 29, lm.z - 62));
     hud.toast('BRINE BASIN ALIGNED · 3/6', 30);
     hud.discovery(lm);
   } else if (name === 'map') {
@@ -293,9 +293,9 @@ function animate() {
   // Beams pulse; idle beacons breathe; the spire crown turns.
   relays.forEach((relay, i) => {
     if (state.relays[i]) {
-      relay.beam.material.opacity = 0.36 + Math.sin(elapsed * 3.4 + i) * 0.08;
+      relay.beam.material.opacity = 0.34 + Math.sin(elapsed * 3.4 + i) * 0.06;
       relay.beamCore.material.opacity = 0.88 + Math.sin(elapsed * 4.1 + i) * 0.1;
-      const gs = 18 + Math.sin(elapsed * 3.4 + i) * 2.4;
+      const gs = 7 + Math.sin(elapsed * 3.4 + i) * 1.0;
       relay.beamGlow.scale.set(gs, gs, 1);
       relay.dishPivot.rotation.y += Math.sin(elapsed * 0.7 + i) * 0.0004;
     } else {

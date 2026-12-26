@@ -71,9 +71,9 @@ export function buildSkiff() {
       strut.position.set(side * 2.15, 1.62, zz);
       strut.rotation.z = side * 0.1;
     }
-    const brace = add(new T.Mesh(new T.CylinderGeometry(0.13, 0.13, 3.1, 8), darkMat));
-    brace.position.set(side * 2.3, 1.15, -1.5);
-    brace.rotation.z = side * 1.15;
+    const brace = add(new T.Mesh(new T.CylinderGeometry(0.15, 0.15, 2.3, 8), darkMat));
+    brace.position.set(side * 2.05, 1.28, -1.5);
+    brace.rotation.z = side * 0.92;
     // Thruster pod fairing tying each nozzle into the hull flank.
     const pod = add(new T.Mesh(new T.BoxGeometry(1.5, 1.15, 3.2), hullMat));
     pod.position.set(side * 1.05, 1.05, -2.35);

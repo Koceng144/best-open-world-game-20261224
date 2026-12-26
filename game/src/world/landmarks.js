@@ -14,7 +14,7 @@ const MAT = {
   rockPale: new T.MeshStandardMaterial({ color: 0xe0a266, roughness: 0.95, flatShading: true }),
   concrete: new T.MeshStandardMaterial({ color: 0xcfc8b8, roughness: 0.92, flatShading: true }),
   steel: new T.MeshStandardMaterial({ color: 0x5b6b73, roughness: 0.45, metalness: 0.75 }),
-  rust: new T.MeshStandardMaterial({ color: 0x9a4a26, roughness: 0.85, metalness: 0.3, flatShading: true }),
+  rust: new T.MeshStandardMaterial({ color: 0xb85c2c, emissive: 0x2a1206, roughness: 0.85, metalness: 0.3, flatShading: true }),
   dishWhite: new T.MeshStandardMaterial({ color: 0xf8f4e8, roughness: 0.35, metalness: 0.25, side: T.DoubleSide, emissive: 0x9a8a68, emissiveIntensity: 0.38 }),
   gold: new T.MeshStandardMaterial({ color: 0xf5b81e, roughness: 0.3, metalness: 0.7, emissive: 0x92580a, emissiveIntensity: 0.45 }),
   tealGlass: new T.MeshStandardMaterial({ color: 0x2fc4c8, roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.9, emissive: 0x0e7c86, emissiveIntensity: 0.95 }),
@@ -136,6 +136,12 @@ function buildRelay(lm, spireTip) {
   emitter.position.y = 6.2;
   emitter.rotation.x = -1.05;
   dishPivot.add(emitter);
+  for (let i = 0; i < 3; i++) {
+    const a = i * Math.PI * 2 / 3 + 0.5;
+    const arm = cyl(0.13, 0.13, 6.6, MAT.steel, Math.cos(a) * 2.9, 4.6, Math.sin(a) * 2.9, 6);
+    arm.rotation.z = Math.cos(a) * 1.02; arm.rotation.x = -Math.sin(a) * 1.02;
+    dishPivot.add(arm);
+  }
   g.add(dishPivot);
 
   // Alignment console the player stands at and presses F.
@@ -163,19 +169,17 @@ function buildRelay(lm, spireTip) {
     .setFromUnitVectors(new T.Vector3(0, 1, 0), dir.clone().normalize());
   const beamMid = from.clone().addScaledVector(dir, 0.5);
   const beam = new T.Mesh(
-    new T.CylinderGeometry(0.62, 1.2, len, 14, 1, true),
+    new T.CylinderGeometry(0.95, 1.8, len, 14, 1, true),
     new T.MeshBasicMaterial({
-      color: 0xf59e0b, transparent: true, opacity: 0.42,
-      blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide,
+      color: 0xf59e0b, transparent: true, opacity: 0.30, depthWrite: false, side: T.DoubleSide,
     }));
   beam.position.copy(beamMid);
   beam.quaternion.copy(beamQuat);
   beam.visible = false;
   const beamCore = new T.Mesh(
-    new T.CylinderGeometry(0.24, 0.5, len, 10, 1, true),
+    new T.CylinderGeometry(0.17, 0.34, len, 10, 1, true),
     new T.MeshBasicMaterial({
-      color: 0xffe27a, transparent: true, opacity: 0.95,
-      blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide,
+      color: 0xffe9a8, transparent: true, opacity: 0.92, depthWrite: false, side: T.DoubleSide,
     }));
   beamCore.position.copy(beamMid);
   beamCore.quaternion.copy(beamQuat);
@@ -185,7 +189,7 @@ function buildRelay(lm, spireTip) {
     map: radialTexture('rgba(255,224,130,0.98)', 'rgba(255,180,40,0)'),
     transparent: true, depthWrite: false, blending: T.AdditiveBlending,
   }));
-  beamGlow.scale.set(19, 19, 1);
+  beamGlow.scale.set(7.2, 7.2, 1);
   beamGlow.position.copy(from);
   beamGlow.visible = false;
 
@@ -244,6 +248,7 @@ function wreckLandmark() {
   for (const side of [-1, 1]) {
     g.add(box(73, 1.5, 0.5, ribMat, 0, 2.1, side * 8.7));
     g.add(box(73, 0.8, 0.5, MAT.gold, 0, 12.6, side * 8.7));
+    g.add(box(73, 2.4, 0.55, new T.MeshStandardMaterial({ color: 0xe8d9a8, roughness: 0.85, flatShading: true }), 0, 9.6, side * 8.72));
   }
   // Bridge tower: window bands on three faces + funnel.
   const winMat = new T.MeshStandardMaterial({

@@ -173,7 +173,10 @@ export function buildTerrain() {
     water.rotation.x = -Math.PI / 2; water.position.y = 0.22; water.receiveShadow = true;
     const deep = new T.Mesh(new T.CircleGeometry(0.58, 36), deepMat);
     deep.rotation.x = -Math.PI / 2; deep.position.y = 0.3;
-    pool.add(rim, water, deep);
+    const saltRing = new T.Mesh(new T.RingGeometry(1.01, 1.17, 48),
+      new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, emissive: 0x8a7a55, emissiveIntensity: 0.18, side: T.DoubleSide }));
+    saltRing.rotation.x = -Math.PI / 2; saltRing.position.y = 0.16; saltRing.receiveShadow = true;
+    pool.add(rim, saltRing, water, deep);
     // Low salt-crust bumps hugging the outer rim — never spikes in the water.
     for (let i = 0; i < 16; i++) {
       const a = (i / 16) * Math.PI * 2 + p.x;

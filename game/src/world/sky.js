@@ -53,7 +53,7 @@ export function buildSky(scene) {
     for (let j = 0; j < n; j++) {
       const p = new T.Mesh(puff, cloudMat);
       const s = 16 + rnd() * 30;
-      p.scale.set(s * 1.7, s * 0.42, s);
+      p.scale.set(s * 1.45, s * 0.66, s);
       p.position.set(j * 22 - n * 11 + rnd() * 10, rnd() * 5, rnd() * 16 - 8);
       cloud.add(p);
     }
