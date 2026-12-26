@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HELIOS FLATS — Six Solar Relays</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<div id="hud">
+  <div id="title-card">
+    <div id="game-title">HELIOS&nbsp;FLATS</div>
+    <div id="game-sub">align six solar relays · wake the glass spire</div>
+  </div>
+
+  <div id="objective-card">
+    <div id="objective-label">SOLAR RELAYS <span id="relay-count">0/6</span></div>
+    <div id="relay-pips"></div>
+    <div id="objective-next">Nearest relay — Canyon Arch · 284 m</div>
+  </div>
+
+  <div id="minimap-card">
+    <canvas id="minimap" width="208" height="208"></canvas>
+    <div id="minimap-label">HELIOS FLATS · SURVEY CHART</div>
+  </div>
+
+  <div id="mode-pill"><span id="mode-name">ON FOOT</span><span id="mode-speed">0 km/h</span></div>
+  <div id="prompt"></div>
+  <div id="toast"></div>
+  <div id="discovery"></div>
+  <div id="controls">WASD move · mouse drag look · wheel zoom · <b>Shift</b> boost · <b>E</b> skiff · <b>F</b> align relay · <b>M</b> map</div>
+</div>
+
+<div id="map-overlay">
+  <canvas id="world-map" width="1180" height="660"></canvas>
+</div>
+
+<div id="finale-banner">
+  <div id="finale-title">THE HELIOS SPIRE IS AWAKE</div>
+  <div id="finale-sub">six relays · one sun · the flats remember the light</div>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

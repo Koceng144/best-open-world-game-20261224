@@ -1,0 +1,94 @@
+/* HELIOS FLATS — HUD: bright survey-chart cards over a bright world. */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #bfe3f2; }
+body { font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif; color: #21303a; }
+#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#hud { position: fixed; inset: 0; pointer-events: none; }
+
+#title-card {
+  position: absolute; top: 18px; left: 20px; padding: 10px 16px 9px;
+  background: rgba(255, 252, 240, 0.88); border: 2px solid #21303a; border-radius: 4px;
+  box-shadow: 5px 5px 0 rgba(33, 48, 58, 0.85);
+}
+#game-title { font-size: 30px; font-weight: 900; letter-spacing: 4px; line-height: 1; color: #17303e; }
+#game-title::after { content: ""; display: block; height: 5px; margin-top: 6px;
+  background: linear-gradient(90deg, #f59e0b, #facc15 55%, #14b8a6); }
+#game-sub { margin-top: 5px; font-size: 12.5px; font-weight: 700; letter-spacing: 1.6px; color: #8a5a12; text-transform: uppercase; }
+
+#objective-card {
+  position: absolute; top: 118px; left: 20px; padding: 10px 14px;
+  background: rgba(23, 48, 62, 0.88); border: 2px solid #facc15; border-radius: 4px; color: #fff7dd;
+  box-shadow: 5px 5px 0 rgba(33, 48, 58, 0.55);
+}
+#objective-label { font-size: 19px; font-weight: 900; letter-spacing: 2.5px; }
+#relay-count { color: #facc15; }
+#relay-pips { display: flex; gap: 6px; margin: 7px 0 6px; }
+#relay-pips span { width: 26px; height: 9px; border: 1.5px solid #facc15; background: transparent; transform: skewX(-18deg); }
+#relay-pips span.on { background: linear-gradient(90deg, #f59e0b, #fde047); box-shadow: 0 0 9px #facc15; }
+#objective-next { font-size: 13.5px; font-weight: 700; letter-spacing: 0.4px; color: #bae6fd; }
+
+#minimap-card {
+  position: absolute; top: 18px; right: 20px; padding: 7px 7px 5px;
+  background: rgba(255, 252, 240, 0.92); border: 2px solid #21303a; border-radius: 4px;
+  box-shadow: 5px 5px 0 rgba(33, 48, 58, 0.85);
+}
+#minimap { display: block; width: 208px; height: 208px; }
+#minimap-label { text-align: center; font-size: 10.5px; font-weight: 900; letter-spacing: 2px; padding-top: 4px; color: #8a5a12; }
+
+#mode-pill {
+  position: absolute; left: 20px; bottom: 52px; display: flex; gap: 12px; align-items: baseline;
+  padding: 8px 14px; background: rgba(255, 252, 240, 0.9); border: 2px solid #21303a; border-radius: 999px;
+  box-shadow: 4px 4px 0 rgba(33, 48, 58, 0.8);
+}
+#mode-name { font-size: 15px; font-weight: 900; letter-spacing: 2px; color: #b45309; }
+#mode-speed { font-size: 15px; font-weight: 800; color: #17303e; min-width: 74px; }
+
+#controls {
+  position: absolute; left: 20px; bottom: 16px; padding: 6px 12px; font-size: 13px; font-weight: 700;
+  background: rgba(23, 48, 62, 0.78); color: #e0f2fe; border-radius: 4px; letter-spacing: 0.3px;
+}
+#controls b { color: #facc15; }
+
+#prompt {
+  position: absolute; left: 50%; bottom: 108px; transform: translateX(-50%);
+  padding: 9px 18px; font-size: 17px; font-weight: 900; letter-spacing: 1px; white-space: nowrap;
+  background: #facc15; color: #422006; border: 2px solid #21303a; border-radius: 4px;
+  box-shadow: 4px 4px 0 rgba(33, 48, 58, 0.85); opacity: 0; transition: opacity 0.15s;
+}
+#prompt.show { opacity: 1; }
+
+#toast {
+  position: absolute; left: 50%; top: 86px; transform: translateX(-50%); text-align: center;
+  padding: 8px 20px; font-size: 18px; font-weight: 900; letter-spacing: 2px; white-space: nowrap;
+  background: rgba(255, 252, 240, 0.94); border: 2px solid #b45309; border-radius: 4px; color: #92400e;
+  opacity: 0; transition: opacity 0.25s;
+}
+#toast.show { opacity: 1; }
+
+#discovery {
+  position: absolute; right: 20px; bottom: 52px; text-align: right; padding: 8px 14px;
+  background: rgba(23, 48, 62, 0.85); border-right: 6px solid #14b8a6; border-radius: 4px; color: #ecfeff;
+  opacity: 0; transition: opacity 0.3s;
+}
+#discovery.show { opacity: 1; }
+#discovery .d-name { font-size: 19px; font-weight: 900; letter-spacing: 2px; }
+#discovery .d-coord { font-size: 12.5px; font-weight: 700; color: #99f6e4; letter-spacing: 1px; }
+
+#map-overlay {
+  position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+  background: rgba(23, 48, 62, 0.72); pointer-events: none;
+}
+#map-overlay.show { display: flex; }
+#world-map {
+  width: min(1180px, 96vw); height: auto; border: 3px solid #21303a; border-radius: 6px;
+  box-shadow: 10px 10px 0 rgba(23, 48, 62, 0.7); background: #fdf6e0;
+}
+
+#finale-banner {
+  position: fixed; left: 50%; top: 34%; transform: translate(-50%, -50%); text-align: center;
+  padding: 22px 44px; background: rgba(255, 252, 240, 0.95); border: 3px solid #b45309; border-radius: 6px;
+  box-shadow: 0 0 60px rgba(250, 204, 21, 0.9); opacity: 0; pointer-events: none; transition: opacity 0.8s;
+}
+#finale-banner.show { opacity: 1; }
+#finale-title { font-size: 40px; font-weight: 900; letter-spacing: 5px; color: #92400e; }
+#finale-sub { margin-top: 6px; font-size: 15px; font-weight: 800; letter-spacing: 2.5px; color: #0f766e; text-transform: uppercase; }
